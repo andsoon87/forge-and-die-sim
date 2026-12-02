@@ -39,20 +39,24 @@ def is_elixir(code: str) -> bool:
 # Пересчёт характеристик
 # ============================================================
 def recalc_stats(boiets: dict) -> None:
-    """Пересчитывает at/df/max_hp бойца с учётом снаряжения.
+    """Пересчитывает at/df/max_hp/init/dmg/x_att/gpc бойца с
+       учётом снаряжения.
 
-    База -- data.CLASSES[class][level-1]["bonus"].
-    Бонусы: equipped_weapon + equipped_armor + все аксессуары (slot=="A")
-    из inventory. Неэкипированные W/S в inventory бонусов не дают.
-    Эликсиры (slot "E") в recalc_stats не участвуют (эффект разовый).
-    init -- база класса + снаряжение (временный init_bonus_temp -- в бою).
-    hp клэмпится вниз по новому max_hp (не лечит).
+       База -- data.CLASSES[class][level-1]["bonus"].
+       Бонусы: equipped_weapon + equipped_armor + все аксессуары
+       (slot=="A") из inventory. Неэкипированные W/S в inventory
+       бонусов не дают. hp клэмпится вниз по новому max_hp (не лечит).
+       
+       Эликсиры (slot "E") в recalc_stats не участвуют (эффект разовый).
     """
     base_bonus = data.CLASSES[boiets["class"]][boiets["level"] - 1]["bonus"]
-    at = base_bonus.get("at", 0)
-    df = base_bonus.get("df", 0)
-    max_hp = base_bonus.get("hp", 0)
-    init = base_bonus.get("init", 0)
+    at = base_bonus.get("at", 0)       # бонус атаки
+    df = base_bonus.get("df", 0)       # бонус защиты
+    max_hp = base_bonus.get("hp", 0)   # бонус здоровья
+    init = base_bonus.get("init", 0)   # бонус инициативы
+    dmg = base_bonus.get("dmg", 0)     # бонус урона
+    x_att = base_bonus.get("x_att", 1) # число атак за раунд
+    gpc = base_bonus.get("gpc", 0)     # бонус золота за бой
 
     codes = []
     if boiets.get("equipped_weapon"):
@@ -70,16 +74,32 @@ def recalc_stats(boiets: dict) -> None:
         df += bonus.get("df", 0)
         max_hp += bonus.get("hp", 0)
         init += bonus.get("init", 0)
+        dmg += bonus.get("dmg", 0)
+        x_att += bonus.get("x_att", 0)
+        gpc += bonus.get("gpc", 0)
 
     boiets["at"] = at
     boiets["df"] = df
     boiets["max_hp"] = max_hp
     
-    # если бонуса нет init == 0, не храним его
+    # если бонус есть -- добавляем его бойцу.
+    # если бонуса нет -- не храним его.
     if init != 0:
         boiets["init"] = init
     elif "init" in boiets:
         del boiets["init"]
+    if dmg != 0:
+        boiets["dmg"] = dmg
+    elif "dmg" in boiets:
+        del boiets["dmg"]
+    if x_att != 1: # по умолчанию у всех 1 атака
+        boiets["x_att"] = x_att
+    elif "x_att" in boiets:
+        del boiets["x_att"]
+    if gpc != 0:
+        boiets["gpc"] = gpc
+    elif "gpc" in boiets:
+        del boiets["gpc"]
 
     if boiets["hp"] > max_hp:
         boiets["hp"] = max_hp

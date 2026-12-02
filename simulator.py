@@ -58,8 +58,9 @@ def snapshot_boiets(boiets: dict) -> dict:
         "equipped_weapon": boiets["equipped_weapon"],
         "equipped_armor": boiets["equipped_armor"],
     }
-    if boiets.get("init"):
-        snap["init"] = boiets["init"]
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if boiets.get(key):
+            snap[key] = boiets[key]
     return snap
 
 # ============================================================
@@ -562,16 +563,19 @@ def draw_monsters(floor_index: int, n_fighters: int, formula: dict) -> list:
         monster_index = card["monster"]
         src = data.MONSTERS[pool_index][monster_index]
         bonus = src["bonus"]
-        monsters.append({
+        m = {
             "source": {"type": "monster", "pool": pool_index, "monster": monster_index},
             "hp": bonus["hp"],
             "max_hp": bonus["hp"],
             "at": bonus.get("at", 0),
             "df": bonus.get("df", 0),
-            "init": bonus.get("init", 0),
             "xp": src["xp"],
             "gd": src["gd"],
-        })
+        }
+        for key in ("init", "dmg", "x_att", "gpc"):
+            if bonus.get(key):
+                m[key] = bonus[key]
+        monsters.append(m)
     return monsters
 # ------------------------------------------------------------
 def build_camp_monsters(class_name: str, level: int) -> list:
@@ -585,24 +589,28 @@ def build_camp_monsters(class_name: str, level: int) -> list:
     fighter = create_boiets(class_name, level)          # голый
     start_code = data.STARTING_EQUIPMENT.get(class_name)
     if start_code:
-        bonus = get_equipment(start_code)["bonus"]
-        fighter["at"] += bonus.get("at", 0)
-        fighter["df"] += bonus.get("df", 0)
-        fighter["max_hp"] += bonus.get("hp", 0)
-        fighter["init"] = fighter.get("init", 0) + bonus.get("init", 0)
-        if fighter["init"] == 0 and "init" in fighter:
-            del fighter["init"]
-        fighter["hp"] = fighter["max_hp"]
-    return [{
+        slot = get_slot(start_code)
+        if slot == "W":
+            fighter["equipped_weapon"] = start_code
+        elif slot == "S":
+            fighter["equipped_armor"] = start_code
+        else:  # "A"
+            fighter["inventory"] = [start_code]
+        recalc_stats(fighter)
+    
+    m = {
         "source": {"type": "camp", "class": class_name, "level": level},
-        "hp": fighter["hp"],
+        "hp": fighter["max_hp"],
         "max_hp": fighter["max_hp"],
         "at": fighter["at"],
         "df": fighter["df"],
-        "init": fighter.get("init", 0),
         "xp": level,
         "gd": 10,
-    }]
+    }
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if fighter.get(key):
+            m[key] = fighter[key]
+    return [m]
 # ------------------------------------------------------------
 def build_event_monsters(specs: list) -> list:
     """Создаёт боевых монстров по спецификациям (pool, index).
@@ -619,13 +627,16 @@ def build_event_monsters(specs: list) -> list:
             index = random.randrange(len(data.MONSTERS[pool]))
         src = data.MONSTERS[pool][index]
         bonus = src["bonus"]
-        monsters.append({
+        m = {
             "source": {"type": "monster", "pool": pool, "monster": index},
             "hp": bonus["hp"], "max_hp": bonus["hp"],
             "at": bonus.get("at", 0), "df": bonus.get("df", 0),
-            "init": bonus.get("init", 0),
             "xp": src["xp"], "gd": src["gd"],
-        })
+        }
+        for key in ("init", "dmg", "x_att", "gpc"):
+            if bonus.get(key):
+                m[key] = bonus[key]
+        monsters.append(m)
     return monsters
 # ------------------------------------------------------------
 def build_mimic(floor_index: int) -> list:
@@ -636,16 +647,19 @@ def build_mimic(floor_index: int) -> list:
     """
     src = data.MIMICS[floor_index]
     bonus = src["bonus"]
-    return [{
+    m = {
         "source": {"type": "mimic", "floor": floor_index},
         "hp": bonus["hp"],
         "max_hp": bonus["hp"],
         "at": bonus.get("at", 0),
         "df": bonus.get("df", 0),
-        "init": bonus.get("init", 0),
         "xp": src["xp"],
         "gd": src["gd"],
-    }]
+    }
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if bonus.get(key):
+            m[key] = bonus[key]
+    return [m]
 # ------------------------------------------------------------
 def make_fighter_copy(b: dict, floor_state: dict) -> dict:
     """Боевая копия бойца с учётом активных эффектов (RE02 и т.п.).
@@ -665,9 +679,13 @@ def make_fighter_copy(b: dict, floor_state: dict) -> dict:
         "xp": 0,          # дельта за бой
         "gold": 0,        # дельта за бой
     }
-    if b.get("init"):
-        copy["init"] = b["init"]
-    # активные эффекты на бойца
+    # боевые бонусы (из bonus класса + снаряжение, см. recalc_stats)
+    # v6.0: init,
+    # v6.1: dmg, x_att, gpc.
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if b.get(key):
+            copy[key] = b[key]
+
     remaining = []
     for eff in floor_state["active_effects"]:
         if eff["target"] is not b:

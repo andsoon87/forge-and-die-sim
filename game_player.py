@@ -448,14 +448,16 @@ class GamePlayerApp:
             lines.append("Бойцы:")
             for b in party:
                 cls = data.CLASS_NAMES.get(b["class"], b["class"])
-                init_part = (f", +in {b['init']}"
-                             if b.get("init") else "")
-                lines.append(
-                    f"  {cls}, xp {b.get('xp', 0)}, ур.{b['level']}, "
-                    f"hp {b['hp']}/{b['max_hp']}, "
-                    f"at {b.get('at', '?')}, df {b.get('df', '?')}"
-                    f"{init_part}"
+                in_part = f", ин.{b['init']:+d}" if b.get("init") else ""
+                dmg_part = f", дмг.{b['dmg']:+d}" if b.get("dmg") else ""
+                xatt_part = f", ×{b['x_att']} ат." if b.get("x_att") else ""
+                gpc_part = f", зол.+{b['gpc']}" if b.get("gpc") else ""                
+                lines.append(f"  {cls}, оп.{b.get('xp', 0)}, ур.{b['level']}, "
+                             f"зд.{b['hp']}/{b['max_hp']}, "
+                             f"ат.{b.get('at', '?')}, зщ.{b.get('df', '?')}"
+                             f"{in_part}{dmg_part}{xatt_part}{gpc_part}"
                 )
+
                 lines.append("  Инвентарь:")
                 lines.append(f"  Золото {b.get('gold', 0)}")
                 inventory = b.get("inventory", [])

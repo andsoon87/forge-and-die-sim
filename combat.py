@@ -26,7 +26,7 @@ def run_combat(party: list, monsters: list) -> tuple:
     hp_start = [b["hp"] for b in party]
     combat_log = {
         "party": [
-            {**({"init": b["init"]} if b.get("init") else {}),
+            {**{k: b[k] for k in ("init", "dmg", "x_att", "gpc") if b.get(k)},
              "class": b["class"], "level": b["level"],
              "at": b["at"], "df": b["df"], "max_hp": b["max_hp"]}
             for b in party
@@ -85,44 +85,59 @@ def run_combat(party: list, monsters: list) -> tuple:
                 b = party[idx]
                 if b["hp"] <= 0:
                     continue
-                alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
-                if not alive:
-                    break
-                target_j = random.choice(alive)
-                target = monsters[target_j]
-                roll = roll_d6()
-                dmg = max(0, roll + b["at"] - target["df"])
-                target["hp"] -= dmg
-                target["hp"] = max(0, target["hp"])
-                round_actions.append({
-                    "type": "attack",
-                    "actor": "b",
-                    "actor_index": idx,
-                    "target_index": target_j,
-                    "roll": roll,
-                    "damage": dmg,
-                })
+                
+                # обычные атаки по количеству за раунд
+                for _ in range(b.get("x_att", 1)):
+                    alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
+                    if not alive:
+                        break
+                    
+                    target_j = random.choice(alive)
+                    target = monsters[target_j]
+                    roll = roll_d6()
+                    hit = roll + b["at"] - target["df"]
+                    if hit > 0:
+                        dmg = max(0, hit + b.get("dmg", 0))
+                    else:
+                        dmg = 0
+                    target["hp"] -= dmg
+                    target["hp"] = max(0, target["hp"])
+                    round_actions.append({
+                        "type": "attack",
+                        "actor": "b",
+                        "actor_index": idx,
+                        "target_index": target_j,
+                        "roll": roll,
+                        "damage": dmg,
+                    })
             else:
                 m = monsters[idx]
                 if m["hp"] <= 0:
                     continue
-                alive = [j for j, b in enumerate(party) if b["hp"] > 0]
-                if not alive:
-                    break
-                target_idx = random.choice(alive)
-                target = party[target_idx]
-                roll = roll_d6()
-                dmg = max(0, roll + m["at"] - target["df"])
-                target["hp"] -= dmg
-                target["hp"] = max(0, target["hp"])
-                round_actions.append({
-                    "type": "attack",
-                    "actor": "m",
-                    "actor_index": idx,
-                    "target_index": target_idx,
-                    "roll": roll,
-                    "damage": dmg,
-                })
+                
+                # обычные атаки по количеству за раунд
+                for _ in range(m.get("x_att", 1)):                
+                    alive = [j for j, b in enumerate(party) if b["hp"] > 0]
+                    if not alive:
+                        break
+                    target_idx = random.choice(alive)
+                    target = party[target_idx]
+                    roll = roll_d6()
+                    hit = roll + m["at"] - target["df"]
+                    if hit > 0:
+                        dmg = max(0, hit + m.get("dmg", 0))
+                    else:
+                        dmg = 0
+                    target["hp"] -= dmg
+                    target["hp"] = max(0, target["hp"])
+                    round_actions.append({
+                        "type": "attack",
+                        "actor": "m",
+                        "actor_index": idx,
+                        "target_index": target_idx,
+                        "roll": roll,
+                        "damage": dmg,
+                    })
 
         combat_log["rounds"].append({
             "round": round_num,
@@ -135,6 +150,8 @@ def run_combat(party: list, monsters: list) -> tuple:
         survivors = [b for b in party if b["hp"] > 0]
         total_xp = sum(m["xp"] for m in monsters)
         total_gd = sum(m["gd"] for m in monsters)
+        # gpc -- +золото за бой, сумма по живым бойцам
+        total_gd += sum(b.get("gpc", 0) for b in survivors)
         if survivors:
             xp_share = total_xp // len(survivors)
             xp_rest = total_xp % len(survivors)

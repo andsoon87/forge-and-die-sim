@@ -31,7 +31,7 @@ def opponent_name(source: dict) -> str:
             name = data.MONSTERS[pool][monster]["name"]
         except (IndexError, KeyError):
             name = "?"
-        return f"({pool + 1}.{monster + 1}) {name}"
+        return f"{name} ({pool + 1}.{monster + 1})"
     if t == "camp":
         cls = data.CLASS_NAMES.get(source["class"], source["class"])
         return f"{cls} ур.{source['level']}"
@@ -43,25 +43,28 @@ def opponent_name(source: dict) -> str:
             name = "?"
         return name
     return "?"
-
+# ------------------------------------------------------------
 def opponent_stats(source: dict) -> dict:
-    """Базовые статы противника из data: at, df, hp."""
+    """Базовые статы противника из data: at, df, hp (новый формат bonus)."""
     t = source.get("type")
     if t == "monster":
         b = data.MONSTERS[source["pool"]][source["monster"]]["bonus"]
-        return {"at": b.get("at", 0), "df": b.get("df", 0), "hp": b.get("hp", 0)}
-    if t == "camp":
+    elif t == "camp":
         b = data.CLASSES[source["class"]][source["level"] - 1]["bonus"]
-        return {"at": b.get("at", 0), "df": b.get("df", 0), "hp": b.get("hp", 0)}
-    if t == "mimic":
+    elif t == "mimic":
         b = data.MIMICS[source["floor"]]["bonus"]
-        return {"at": b.get("at", 0), "df": b.get("df", 0), "hp": b.get("hp", 0)}
-    return {"at": "?", "df": "?", "hp": "?"}
-
+    else:
+        return {"at": "?", "df": "?", "hp": "?"}
+    result = {"at": b.get("at", 0), "df": b.get("df", 0), "hp": b.get("hp", 0)}
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if b.get(key):
+            result[key] = b[key]
+    return result
+# ------------------------------------------------------------
 def result_name(result: str) -> str:
     return {"win": "победа", "lose": "поражение",
             "stuck": "зависание"}.get(result, result)
-
+# ------------------------------------------------------------
 def combat_title(monsters: list) -> str:
     """Заголовок боя по типу противников (все одного типа)."""
     types = {m.get("type") for m in monsters}
@@ -183,38 +186,46 @@ class CombatPlayerApp:
         init_m = initiative.get("m", []) if initiative else []
 
         # Бойцы
-        lines = []
+        blocks = []
         for i, b in enumerate(self.party):
             hp = hp_b[i] if i < len(hp_b) else "?"
             init = init_b[i] if i < len(init_b) else None
             cls = data.CLASS_NAMES.get(b["class"], b["class"])
-            init_bonus = b.get("init", 0)
-            init_part = f"  +in: {init_bonus},\n" if init_bonus else ""
-            lines.append(
-                f"{cls} ур.{b['level']}\n"
-                f"  at: {b['at']}, df: {b['df']},\n{init_part}"
-                f"  hp: {hp}/{b['max_hp']},"
+            in_part =   f"  ин.{b['init']:+d},\n" if b.get("init") else ""
+            dmg_part =  f"  дмг.{b['dmg']:+d},\n" if b.get("dmg") else ""
+            xatt_part = f"  ×{b['x_att']} ат.,\n" if b.get("x_att") else ""
+            gpc_part =  f"  зол.+{b['gpc']},\n" if b.get("gpc") else ""
+            init_part = f"Бросок иниц.: {init}" if init is not None else ""
+            blocks.append(
+                f"{cls} ур.{b['level']}:\n"
+                f"  ат.{b['at']}, зщ.{b['df']},\n"
+                f"  зд.{hp}/{b['max_hp']},\n"
+                f"{dmg_part}{xatt_part}{in_part}{gpc_part}"
+                f"{init_part}"
             )
-            if init is not None:
-                lines.append(f"  инициатива: {init}")
         self.party_text.delete("1.0", tk.END)
-        self.party_text.insert(tk.END, "\n\n".join(lines) if lines else "—")
+        self.party_text.insert(tk.END, "\n\n".join(blocks) if blocks else "—")
 
         # Противники (монстры или обитатели лагерей)
-        lines = []
+        blocks = []
         for i, src_entry in enumerate(self.monsters):
             src = opponent_stats(src_entry)
             hp = hp_m[i] if i < len(hp_m) else "?"
             init = init_m[i] if i < len(init_m) else None
-            lines.append(
+            in_part =   f"  ин.{src['init']:+d},\n" if src.get("init") else ""
+            dmg_part =  f"  дмг.{src['dmg']:+d},\n" if src.get("dmg") else ""
+            xatt_part = f"  ×{src['x_att']} ат.,\n" if src.get("x_att") else ""
+            gpc_part =  f"  зол.+{src['gpc']},\n" if src.get("gpc") else ""
+            init_part = f"Бросок иниц.: {init}" if init is not None else ""
+            blocks.append(
                 f"{opponent_name(src_entry)}\n"
-                f"  at: {src['at']}, df: {src['df']},\n"
-                f"  hp: {hp}/{src['hp']},"
-            )
-            if init is not None:
-                lines.append(f"  инициатива: {init}")
+                f"  ат.{src['at']}, зщ.{src['df']},\n"
+                f"  зд.{hp}/{src['hp']},\n"
+                f"{dmg_part}{xatt_part}{in_part}{gpc_part}"
+                f"{init_part}"
+            )            
         self.monsters_text.delete("1.0", tk.END)
-        self.monsters_text.insert(tk.END, "\n\n".join(lines) if lines else "—")
+        self.monsters_text.insert(tk.END, "\n\n".join(blocks) if blocks else "—")
 
     # --------------------------------------------------------
     def update_actions(self, round_idx: int):

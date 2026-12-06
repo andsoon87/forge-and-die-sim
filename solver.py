@@ -34,6 +34,9 @@ class BotSolver(Solver):
     def drink(self, party, floor_state):
         return bot_drink(party, floor_state, self.profile)
 
+    def combat_action(self, state):
+        return bot_combat_action(state, self.profile)
+
 # ============================================================
 # Утилиты
 # ============================================================
@@ -385,3 +388,22 @@ def bot_distribute(party: list, profile: str) -> tuple:
                            "before": bef["gold"], "after": b["gold"]})
 
     return events, trash
+# ------------------------------------------------------------
+def bot_combat_action(state: dict, profile: str) -> dict:
+    """Одно боевое действие бойца (6.2: только обычная атака).
+
+    state: {"party", "monsters", "participants", "round_num", "actor"}.
+    actor = ("b", i) -- чья очередь.
+    Возвращает {"kind": "attack", "target": [j, ...]}.
+    x_att -- длина target = x_att, цели случайные (6.2; умная логика -- 6.3+).
+    """
+    party = state["party"]
+    monsters = state["monsters"]
+    _, actor_idx = state["actor"]
+    b = party[actor_idx]
+    alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
+    if not alive:
+        return {"kind": "skip", "target": []}
+    x_att = b.get("x_att", 1)
+    target = [random.choice(alive) for _ in range(x_att)]
+    return {"kind": "attack", "target": target}

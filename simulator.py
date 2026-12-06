@@ -34,6 +34,7 @@ from equipment import (
     resolve_trade, resolve_treasure,
 )
 from solvers import make_solver
+from msolver import make_msolver
 from combat import run_combat
 
 # ============================================================
@@ -918,6 +919,9 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
     for q in equipment_decks:
         random.shuffle(equipment_decks[q])
     
+    # решатель за монстров
+    msolver = make_msolver("random")    
+    
     # создание команды
     party = create_party(class_name, equipment_decks)
 
@@ -1031,7 +1035,7 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
         # 8. единая точка вызова run_combat
         if fight:
             fighters = [make_fighter_copy(b, floor_state) for b in party]
-            combat_log, changes = run_combat(fighters, tile["monsters"])
+            combat_log, changes = run_combat(fighters, tile["monsters"], solver, msolver)
             # применение изменений hp, xp, gold
             for i, ch in enumerate(changes):
                 party[i]["hp"] += ch["hp_delta"]

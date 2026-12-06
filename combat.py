@@ -13,14 +13,76 @@ def roll_d6() -> int:
     """Бросок d6 (дубль simulator.roll_d6 -- чтобы не было циклического импорта)."""
     return random.randint(1, 6)
 # ============================================================
+# Действие в бою
+# ============================================================
+def _execute_action(action: dict, actor: tuple,
+                    party: list, monsters: list) -> list:
+    """Исполняет решение combat_action. Возвращает список round_actions.
+
+    action = {"kind": "attack"|"skip"|..., "target": [j, ...]}.
+    В 6.2 реализован только "attack" и "skip"; "stk"/"sprk"/"heal" -- ValueError.
+    Цель НЕ перевыбирается и не проверяется на живость: выбрал труп --
+    бьёт труп (в лог). Это ответственность решателя.
+    """
+    kind, idx = actor
+    action_kind = action.get("kind", "attack")
+    targets = action.get("target", [])
+    
+    # атаковать
+    if action_kind == "attack":
+        results = []
+        if kind == "b":
+            actor_obj = party[idx]
+            if len(targets) != actor_obj.get("x_att", 1):
+                raise ValueError(
+                    f"combat_action: len(target)={len(targets)} != x_att="
+                    f"{actor_obj.get('x_att', 1)}")
+            for target_j in targets:
+                if target_j >= len(monsters):
+                    raise ValueError(f"target {target_j} вне monsters")
+                target = monsters[target_j]
+                roll = roll_d6()
+                hit = roll + actor_obj["at"] - target["df"]
+                dmg = max(0, hit + actor_obj.get("dmg", 0)) if hit > 0 else 0
+                target["hp"] = max(0, target["hp"] - dmg)
+                results.append({
+                    "type": "attack", "actor": "b", "actor_index": idx,
+                    "target_index": target_j, "roll": roll, "damage": dmg,
+                })
+        else:
+            actor_obj = monsters[idx]
+            if len(targets) != actor_obj.get("x_att", 1):
+                raise ValueError(
+                    f"combat_action: len(target)={len(targets)} != x_att="
+                    f"{actor_obj.get('x_att', 1)}")
+            for target_idx in targets:
+                if target_idx >= len(party):
+                    raise ValueError(f"target {target_idx} вне party")
+                target = party[target_idx]
+                roll = roll_d6()
+                hit = roll + actor_obj["at"] - target["df"]
+                dmg = max(0, hit + actor_obj.get("dmg", 0)) if hit > 0 else 0
+                target["hp"] = max(0, target["hp"] - dmg)
+                results.append({
+                    "type": "attack", "actor": "m", "actor_index": idx,
+                    "target_index": target_idx, "roll": roll, "damage": dmg,
+                })
+        return results
+    elif action_kind == "skip":
+        return []
+    else:
+        raise ValueError(
+            f"combat_action: kind={action_kind!r} не реализован (6.3+)")
+# ============================================================
 # Б О Й
 # ============================================================
-def run_combat(party: list, monsters: list) -> tuple:
+def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
     """Проводит бой до победы или поражения команды.
 
        party -- боевые копии (make_fighter_copy), monsters -- боевые экземпляры.
-       Возвращает (combat_log, changes):
-       changes -- список дельт по порядку party:
+       solver -- решатель за бойцов (Solver), msolver -- за монстров (MSolver).
+       На каждую очередь вызывается combat_action(state) -> {"kind", "target"}.
+       Возвращает (combat_log, changes): changes -- список дельт по порядку party:
        {"hp_delta", "xp_delta", "gold_delta"}. Оригиналы не трогаются.
     """
     hp_start = [b["hp"] for b in party]
@@ -63,6 +125,7 @@ def run_combat(party: list, monsters: list) -> tuple:
             })
             break
 
+        # броски инициативы -- определение очерёдности хода
         participants = []
         init_b = [None] * len(party)
         init_m = [None] * len(monsters)
@@ -79,66 +142,27 @@ def run_combat(party: list, monsters: list) -> tuple:
         random.shuffle(participants)
         participants.sort(key=lambda x: x[2], reverse=True)
 
+        # раунд
         round_actions = []
-        for kind, idx, init in participants:
+        for kind, idx, init in participants:            
             if kind == "b":
-                b = party[idx]
-                if b["hp"] <= 0:
+                if party[idx]["hp"] <= 0:
                     continue
-                
-                # обычные атаки по количеству за раунд
-                for _ in range(b.get("x_att", 1)):
-                    alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
-                    if not alive:
-                        break
-                    
-                    target_j = random.choice(alive)
-                    target = monsters[target_j]
-                    roll = roll_d6()
-                    hit = roll + b["at"] - target["df"]
-                    if hit > 0:
-                        dmg = max(0, hit + b.get("dmg", 0))
-                    else:
-                        dmg = 0
-                    target["hp"] -= dmg
-                    target["hp"] = max(0, target["hp"])
-                    round_actions.append({
-                        "type": "attack",
-                        "actor": "b",
-                        "actor_index": idx,
-                        "target_index": target_j,
-                        "roll": roll,
-                        "damage": dmg,
-                    })
             else:
-                m = monsters[idx]
-                if m["hp"] <= 0:
+                if monsters[idx]["hp"] <= 0:
                     continue
-                
-                # обычные атаки по количеству за раунд
-                for _ in range(m.get("x_att", 1)):                
-                    alive = [j for j, b in enumerate(party) if b["hp"] > 0]
-                    if not alive:
-                        break
-                    target_idx = random.choice(alive)
-                    target = party[target_idx]
-                    roll = roll_d6()
-                    hit = roll + m["at"] - target["df"]
-                    if hit > 0:
-                        dmg = max(0, hit + m.get("dmg", 0))
-                    else:
-                        dmg = 0
-                    target["hp"] -= dmg
-                    target["hp"] = max(0, target["hp"])
-                    round_actions.append({
-                        "type": "attack",
-                        "actor": "m",
-                        "actor_index": idx,
-                        "target_index": target_idx,
-                        "roll": roll,
-                        "damage": dmg,
-                    })
-
+            actor = (kind, idx)
+            state = {
+                "party": party,
+                "monsters": monsters,
+                "participants": participants,
+                "round_num": round_num,
+                "actor": actor,
+            }
+            action = (solver if kind == "b" else msolver).combat_action(state)
+            round_actions.extend(
+                _execute_action(action, actor, party, monsters)
+            )
         combat_log["rounds"].append({
             "round": round_num,
             "hp_start_round": hp_start_round,

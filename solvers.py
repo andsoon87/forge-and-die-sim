@@ -20,6 +20,12 @@ class Solver:
 
     def trade(self, party):
         raise NotImplementedError
+    
+    def drink(self, party, floor_state):
+        raise NotImplementedError
+
+    def combat_action(self, state):
+        raise NotImplementedError
 
 class HumanSolver(Solver):
     """Заглушка: игра человеком (после 8.0)."""
@@ -34,6 +40,12 @@ class HumanSolver(Solver):
         raise NotImplementedError("HumanSolver: будет после 8.0")
 
     def trade(self, party):
+        raise NotImplementedError("HumanSolver: будет после 8.0")
+
+    def drink(self, party, floor_state):
+        raise NotImplementedError("HumanSolver: будет после 8.0")
+
+    def combat_action(self, state):
         raise NotImplementedError("HumanSolver: будет после 8.0")
 
 class NNSolver(Solver):
@@ -51,6 +63,12 @@ class NNSolver(Solver):
     def trade(self, party):
         raise NotImplementedError("NNSolver: будет после 8.0")
 
+    def drink(self, party, floor_state):
+        raise NotImplementedError("HumanSolver: будет после 8.0")
+
+    def combat_action(self, state):
+        raise NotImplementedError("HumanSolver: будет после 8.0")
+
 def make_solver(kind: str, profile: str):
     """Фабрика Solver по (kind, profile).
 
@@ -58,7 +76,7 @@ def make_solver(kind: str, profile: str):
     profile: "rusher" | "cautious" | "balanced" (только для bot)
     """
     if kind == "bot":
-        from bots import BotSolver          # ленивый импорт (нет цикла)
+        from solver import BotSolver          # ленивый импорт (нет цикла)
         return BotSolver(profile)
     if kind == "human":
         return HumanSolver()

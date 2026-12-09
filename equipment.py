@@ -49,7 +49,8 @@ def recalc_stats(boiets: dict) -> None:
        
        Эликсиры (slot "E") в recalc_stats не участвуют (эффект разовый).
     """
-    base_bonus = data.CLASSES[boiets["class"]][boiets["level"] - 1]["bonus"]
+    level_data = data.CLASSES[boiets["class"]][boiets["level"] - 1]
+    base_bonus = level_data["bonus"]
     at = base_bonus.get("at", 0)       # бонус атаки
     df = base_bonus.get("df", 0)       # бонус защиты
     max_hp = base_bonus.get("hp", 0)   # бонус здоровья
@@ -103,7 +104,11 @@ def recalc_stats(boiets: dict) -> None:
 
     if boiets["hp"] > max_hp:
         boiets["hp"] = max_hp
-
+    # способности -- из класса текущего уровня (как bonus)
+    if level_data["ability"]:
+        boiets["ability"] = list(level_data["ability"])
+    elif "ability" in boiets:
+        boiets["ability"] = []
 # ============================================================
 # Выдача и возврат предметов (колоды по качеству)
 # ============================================================

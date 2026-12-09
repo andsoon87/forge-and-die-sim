@@ -189,18 +189,31 @@ class CombatPlayerApp:
         blocks = []
         for i, b in enumerate(self.party):
             hp = hp_b[i] if i < len(hp_b) else "?"
-            init = init_b[i] if i < len(init_b) else None
             cls = data.CLASS_NAMES.get(b["class"], b["class"])
             in_part =   f"  ин.{b['init']:+d},\n" if b.get("init") else ""
             dmg_part =  f"  дмг.{b['dmg']:+d},\n" if b.get("dmg") else ""
             xatt_part = f"  ×{b['x_att']} ат.,\n" if b.get("x_att") else ""
             gpc_part =  f"  зол.+{b['gpc']},\n" if b.get("gpc") else ""
+            # навыки бойца
+            abils = (r.get("abilities", {}).get("b") or [])
+            abil_part = ""
+            if i < len(abils) and abils[i]:
+                for st in abils[i]:
+                    if st["id"] == "stk":
+                        abil_part += (
+                            f"  Стойк {st['x']}: "
+                            f"{st['r_left']}/{st['r_uses']}, "
+                            f"{st['b_left']}/{st['b_uses']}, "
+                            f"акт: {st['stock']},\n"
+                        )
+            
+            init = init_b[i] if i < len(init_b) else None
             init_part = f"Бросок иниц.: {init}" if init is not None else ""
             blocks.append(
                 f"{cls} ур.{b['level']}:\n"
                 f"  ат.{b['at']}, зщ.{b['df']},\n"
                 f"  зд.{hp}/{b['max_hp']},\n"
-                f"{dmg_part}{xatt_part}{in_part}{gpc_part}"
+                f"{dmg_part}{xatt_part}{in_part}{gpc_part}{abil_part}"
                 f"{init_part}"
             )
         self.party_text.delete("1.0", tk.END)
@@ -210,18 +223,31 @@ class CombatPlayerApp:
         blocks = []
         for i, src_entry in enumerate(self.monsters):
             src = opponent_stats(src_entry)
-            hp = hp_m[i] if i < len(hp_m) else "?"
-            init = init_m[i] if i < len(init_m) else None
+            hp = hp_m[i] if i < len(hp_m) else "?"            
             in_part =   f"  ин.{src['init']:+d},\n" if src.get("init") else ""
             dmg_part =  f"  дмг.{src['dmg']:+d},\n" if src.get("dmg") else ""
             xatt_part = f"  ×{src['x_att']} ат.,\n" if src.get("x_att") else ""
             gpc_part =  f"  зол.+{src['gpc']},\n" if src.get("gpc") else ""
+            # навыки монстра
+            abils = (r.get("abilities", {}).get("m") or [])
+            abil_part = ""
+            if i < len(abils) and abils[i]:
+                for st in abils[i]:
+                    if st["id"] == "stk":
+                        abil_part += (
+                            f"  Стойк {st['x']}: "
+                            f"{st['r_left']}/{st['r_uses']}, "
+                            f"{st['b_left']}/{st['b_uses']}, "
+                            f"акт: {st['stock']},/n"
+                        )
+            # результат броска инициативы
+            init = init_m[i] if i < len(init_m) else None
             init_part = f"Бросок иниц.: {init}" if init is not None else ""
             blocks.append(
                 f"{opponent_name(src_entry)}\n"
                 f"  ат.{src['at']}, зщ.{src['df']},\n"
                 f"  зд.{hp}/{src['hp']},\n"
-                f"{dmg_part}{xatt_part}{in_part}{gpc_part}"
+                f"{dmg_part}{xatt_part}{in_part}{gpc_part}{abil_part}"
                 f"{init_part}"
             )            
         self.monsters_text.delete("1.0", tk.END)
@@ -247,11 +273,25 @@ class CombatPlayerApp:
                 lines = ["Действия:"]
                 for n, a in enumerate(actions, start=1):
                     actor = self.action_actor_name(a)
-                    target = self.action_target_name(a)
-                    lines.append(
-                        f"  {n}. {actor} атакует {target}: "
-                        f"d6={a.get('roll', '?')}, урон {a.get('damage', '?')}"
-                    )
+                    a_type = a.get("type")
+                    if a_type == "attack":
+                        target = self.action_target_name(a)
+                        suffix = " (поглощено)" if a.get("absorbed") else ""
+                        lines.append(
+                            f"  {n}. {actor} атакует {target}: "
+                            f"d6={a.get('roll', '?')}, "
+                            f"урон {a.get('damage', '?')}{suffix}"
+                        )
+                    elif a_type == "stk":
+                        lines.append(
+                            f"  {n}. {actor}: Стойкость "
+                            f"(поглощение: {a.get('stock', '?')})"
+                        )
+                    else:
+                        lines.append(
+                            f"  {n}. {actor}: неизвестное действие "
+                            f"({a_type!r})"
+                        )
                 text = "\n".join(lines)
 
         self.actions_text.delete("1.0", tk.END)

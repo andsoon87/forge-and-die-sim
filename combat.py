@@ -7,6 +7,43 @@ import random
 import config
 
 # ============================================================
+# Классы
+# ============================================================
+class AbilityState:
+    """Состояние одной способности участника боя.
+
+    Универсально для stk/sprk/heal/...:
+      id      -- "stk" | "sprk" | "heal" | ...
+      x       -- множитель (abs/dice/amount)
+      r_uses  -- использований за раунд (лимит)
+      b_uses  -- использований за бой (лимит)
+      r_left  -- осталось за раунд (сброс в начале раунда)
+      b_left  -- осталось за бой
+      stock   -- накопленное (abs_left для stk; для sprk/heal не используется)
+    """
+
+    def __init__(self, ability_id: str, x, r_uses, b_uses):
+        self.id = ability_id
+        self.x = x
+        self.r_uses = r_uses
+        self.b_uses = b_uses
+        self.r_left = r_uses
+        self.b_left = b_uses
+        self.stock = 0
+
+    def can_use(self) -> bool:
+        return self.r_left > 0 and self.b_left > 0
+
+    def use(self) -> None:
+        """Объявление: тратит r_left/b_left; для stk -- накапливает stock."""
+        self.r_left -= 1
+        self.b_left -= 1
+        if self.id == "stk":
+            self.stock += self.x
+
+    def reset_round(self) -> None:
+        self.r_left = self.r_uses
+# ============================================================
 # Утилиты
 # ============================================================
 def roll_d6() -> int:
@@ -43,11 +80,21 @@ def _execute_action(action: dict, actor: tuple,
                 target = monsters[target_j]
                 roll = roll_d6()
                 hit = roll + actor_obj["at"] - target["df"]
-                dmg = max(0, hit + actor_obj.get("dmg", 0)) if hit > 0 else 0
+                absorbed = False
+                dmg = 0
+                if hit > 0:
+                    # проверка на поглощение урона
+                    st = target.get("abilities", {}).get("stk")
+                    if st is not None and st.stock > 0:
+                        st.stock -= 1
+                        absorbed = True
+                    else:
+                        dmg = max(0, hit + actor_obj.get("dmg", 0))                
                 target["hp"] = max(0, target["hp"] - dmg)
                 results.append({
                     "type": "attack", "actor": "b", "actor_index": idx,
                     "target_index": target_j, "roll": roll, "damage": dmg,
+                    "absorbed": absorbed,
                 })
         else:
             actor_obj = monsters[idx]
@@ -61,13 +108,33 @@ def _execute_action(action: dict, actor: tuple,
                 target = party[target_idx]
                 roll = roll_d6()
                 hit = roll + actor_obj["at"] - target["df"]
-                dmg = max(0, hit + actor_obj.get("dmg", 0)) if hit > 0 else 0
+                absorbed = False
+                dmg = 0
+                if hit > 0:
+                    # проверка на поглощение урона
+                    st = target.get("abilities", {}).get("stk")
+                    if st is not None and st.stock > 0:
+                        st.stock -= 1
+                        absorbed = True
+                    else:
+                        dmg = max(0, hit + actor_obj.get("dmg", 0))
                 target["hp"] = max(0, target["hp"] - dmg)
                 results.append({
                     "type": "attack", "actor": "m", "actor_index": idx,
                     "target_index": target_idx, "roll": roll, "damage": dmg,
+                    "absorbed": absorbed,
                 })
         return results
+    elif action_kind == "stk":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get("stk")
+        if st is None:
+            raise ValueError("combat_action: stk, но у актора нет stk")
+        if not st.can_use():
+            raise ValueError("combat_action: stk исчерпан (r/b left)")
+        st.use()
+        return [{"type": "stk", "actor": kind, "actor_index": idx,
+                 "stock": st.stock}]
     elif action_kind == "skip":
         return []
     else:
@@ -86,6 +153,18 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
        {"hp_delta", "xp_delta", "gold_delta"}. Оригиналы не трогаются.
     """
     hp_start = [b["hp"] for b in party]
+    
+    # состояния способностей: actor["abilities"] = {id: AbilityState}
+    # AbilityState -- только для боевых умений с 4 параметрами
+    # (stk/sprk/heal); остальные (std/chut/flee/...) -- 6.3+ / вне боя.
+    for actor in party + monsters:
+        abilities = {}
+        for ab in actor.get("ability", []):
+            if ab[0] in ("stk", "sprk", "heal"):
+                ab_id, x, r_uses, b_uses = ab
+                abilities[ab_id] = AbilityState(ab_id, x, r_uses, b_uses)
+        if abilities:
+            actor["abilities"] = abilities
     combat_log = {
         "party": [
             {**{k: b[k] for k in ("init", "dmg", "x_att", "gpc") if b.get(k)},
@@ -101,14 +180,33 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
     }
     round_num = 0
 
+    # начало раунда
     while True:
         round_num += 1
-
+        
+        # сброс счётчиков "за раунд" у способностей
+        for actor in party + monsters:
+            for st in actor.get("abilities", {}).values():
+                st.reset_round()
         hp_start_round = {
             "b": [b["hp"] for b in party],
             "m": [m["hp"] for m in monsters],
         }
-
+        # снимок состояний способностей на начало раунда (для плеера)
+        abilities_snap = {
+            "b": [
+                [{"id": st.id, "x": st.x, "r_left": st.r_left, "r_uses": st.r_uses,
+                  "b_left": st.b_left, "b_uses": st.b_uses, "stock": st.stock}
+                 for st in b.get("abilities", {}).values()]
+                for b in party
+            ],
+            "m": [
+                [{"id": st.id, "x": st.x, "r_left": st.r_left, "r_uses": st.r_uses,
+                  "b_left": st.b_left, "b_uses": st.b_uses, "stock": st.stock}
+                 for st in m.get("abilities", {}).values()]
+                for m in monsters
+            ],
+        }
         monsters_alive = [m for m in monsters if m["hp"] > 0]
         party_alive = [b for b in party if b["hp"] > 0]
         if not party_alive:
@@ -166,6 +264,7 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         combat_log["rounds"].append({
             "round": round_num,
             "hp_start_round": hp_start_round,
+            "abilities": abilities_snap,
             "initiative": {"b": init_b, "m": init_m},
             "actions": round_actions,
         })

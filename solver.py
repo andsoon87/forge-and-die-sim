@@ -11,12 +11,22 @@ from solvers import Solver
 
 
 # ============================================================
+# Настройки профилей бота (балансировка — здесь).
+# ============================================================
+# stk_hp_pct -- порог HP для объявления «Стойкости» (доля max_hp).
+PROFILES = {
+    "rusher":   {"stk_hp_pct": 0.9},
+    "cautious": {"stk_hp_pct": 0.7},
+}
+# ============================================================
 # BotSolver -- обёртка над свободными bot_* функциями
 # ============================================================
 class BotSolver(Solver):
     """Решатель-бот. profile -- стиль ("rusher"/"cautious"/...)."""
 
     def __init__(self, profile: str):
+        if profile not in PROFILES:
+            raise ValueError(f"Неизвестный профиль: {profile!r}")
         self.profile = profile
 
     def move(self, floor_state, party):
@@ -401,6 +411,12 @@ def bot_combat_action(state: dict, profile: str) -> dict:
     monsters = state["monsters"]
     _, actor_idx = state["actor"]
     b = party[actor_idx]
+    # stk: если hp ниже порога профиля и есть запас использований
+    st = b.get("abilities", {}).get("stk")
+    if st is not None and st.can_use():
+        if b["hp"] < b["max_hp"] * PROFILES[profile]["stk_hp_pct"]:
+            return {"kind": "stk", "target": []}
+    # attack: проверка на наличие целей
     alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
     if not alive:
         return {"kind": "skip", "target": []}

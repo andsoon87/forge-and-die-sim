@@ -73,11 +73,11 @@ def create_boiets(class_name: str, level: int = 1) -> dict:
     Без стартового предмета: выдача -- отдельно, через grant_item.
     at/df/max_hp -- заглушки, заполняются recalc_stats ниже.
     """
-    level_bonus = data.CLASSES[class_name][level - 1]["bonus"]  # индекс 0 -- уровень 1
+    level_data = data.CLASSES[class_name][level - 1]  # индекс 0 -- уровень 1
     boiets = {
         "class": class_name,
         "level": level,
-        "hp": level_bonus.get("hp", 0),
+        "hp": level_data["bonus"].get("hp", 0),
         "max_hp": 0,                 # заполнит recalc_stats
         "at": 0,                     # заполнит recalc_stats
         "df": 0,                     # заполнит recalc_stats
@@ -87,7 +87,7 @@ def create_boiets(class_name: str, level: int = 1) -> dict:
         "equipped_weapon": None,
         "equipped_armor": None,
         "effects": [],
-        "ability_uses": {},
+        "ability": [],               # заполнит recalc_stats
     }
     recalc_stats(boiets)
     return boiets
@@ -611,6 +611,8 @@ def build_camp_monsters(class_name: str, level: int) -> list:
     for key in ("init", "dmg", "x_att", "gpc"):
         if fighter.get(key):
             m[key] = fighter[key]
+    if fighter.get("ability"):
+        m["ability"] = list(fighter["ability"])
     return [m]
 # ------------------------------------------------------------
 def build_event_monsters(specs: list) -> list:
@@ -686,7 +688,10 @@ def make_fighter_copy(b: dict, floor_state: dict) -> dict:
     for key in ("init", "dmg", "x_att", "gpc"):
         if b.get(key):
             copy[key] = b[key]
-
+    # активные эффекты на бойца
+    if b.get("ability"):
+        copy["ability"] = list(b["ability"])
+    
     remaining = []
     for eff in floor_state["active_effects"]:
         if eff["target"] is not b:

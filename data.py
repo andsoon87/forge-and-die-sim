@@ -8,6 +8,9 @@
 """
 from enum import IntEnum
 
+import config
+UNLIM = config.MAX_COMBAT_STEPS
+
 # ============================================================
 # КЛАССЫ (пока только Воин, уровни 1-7)
 # ============================================================
@@ -16,13 +19,13 @@ from enum import IntEnum
 # ability — строка-описание (позже движок будет её обрабатывать)
 
 WARRIOR = [
-    {"xp_cost": 0,   "bonus": {"hp": 14, "at": 1, "df": 3}, "ability": [("stk",1)]},          # уровень 1
-    {"xp_cost": 8,   "bonus": {"hp": 17, "at": 1, "df": 4}, "ability": [("stk",1)]},          # уровень 2
-    {"xp_cost": 18,  "bonus": {"hp": 20, "at": 2, "df": 4}, "ability": [("stk",1), ("std",)]},# уровень 3
-    {"xp_cost": 30,  "bonus": {"hp": 24, "at": 3, "df": 5}, "ability": [("stk",2), ("std",)]},# уровень 4
-    {"xp_cost": 46,  "bonus": {"hp": 28, "at": 4, "df": 6}, "ability": [("stk",2), ("std",)]},# уровень 5
-    {"xp_cost": 72,  "bonus": {"hp": 33, "at": 5, "df": 7}, "ability": [("stk",2), ("std",)]},# уровень 6
-    {"xp_cost": 147, "bonus": {"hp": 42, "at": 7, "df": 9}, "ability": [("stk",3), ("std",)]},# уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 14, "at": 1, "df": 3}, "ability": [("stk",2,1,1)]},          # уровень 1
+    {"xp_cost": 8,   "bonus": {"hp": 17, "at": 1, "df": 4}, "ability": [("stk",2,1,1)]},          # уровень 2
+    {"xp_cost": 18,  "bonus": {"hp": 20, "at": 2, "df": 4}, "ability": [("stk",2,1,1), ("std",)]},# уровень 3
+    {"xp_cost": 30,  "bonus": {"hp": 24, "at": 3, "df": 5}, "ability": [("stk",2,1,2), ("std",)]},# уровень 4
+    {"xp_cost": 46,  "bonus": {"hp": 28, "at": 4, "df": 6}, "ability": [("stk",3,1,2), ("std",)]},# уровень 5
+    {"xp_cost": 72,  "bonus": {"hp": 33, "at": 5, "df": 7}, "ability": [("stk",3,1,2), ("std",)]},# уровень 6
+    {"xp_cost": 147, "bonus": {"hp": 42, "at": 7, "df": 9}, "ability": [("stk",3,1,3), ("std",)]},# уровень 7
 ]
 HUNTER = [
     {"xp_cost": 0,  "bonus": {"hp": 10, "at": 1,  "df": 1},                        "ability": []},         # уровень 1
@@ -34,22 +37,22 @@ HUNTER = [
     {"xp_cost": 84, "bonus": {"hp": 24, "at": 10, "df": 4, "init": 3, "x_att": 3}, "ability": [("chut",)]},# уровень 7
 ]
 MAGE = [
-    {"xp_cost": 0,   "bonus": {"hp": 8,  "at": 2,  "df": 1}, "ability": [("sprk",1,1)]},           # уровень 1
-    {"xp_cost": 6,   "bonus": {"hp": 9,  "at": 3,  "df": 1}, "ability": [("sprk",1,1), ("mg_v",)]},# уровень 2
-    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1}, "ability": [("sprk",2,1), ("mg_v",)]},# уровень 3
-    {"xp_cost": 24,  "bonus": {"hp": 14, "at": 7,  "df": 2}, "ability": [("sprk",2,2), ("mg_v",)]},# уровень 4
-    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2}, "ability": [("sprk",2,2), ("mg_v",)]},# уровень 5
-    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3}, "ability": [("sprk",3,2), ("mg_v",)]},# уровень 6
-    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,3), ("mg_v",)]},# уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 8,  "at": 2,  "df": 1}, "ability": [("sprk",1,1,1)]},           # уровень 1
+    {"xp_cost": 6,   "bonus": {"hp": 9,  "at": 3,  "df": 1}, "ability": [("sprk",1,1,1), ("mg_v",)]},# уровень 2
+    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1}, "ability": [("sprk",2,1,1), ("mg_v",)]},# уровень 3
+    {"xp_cost": 24,  "bonus": {"hp": 14, "at": 7,  "df": 2}, "ability": [("sprk",2,1,2), ("mg_v",)]},# уровень 4
+    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2}, "ability": [("sprk",2,1,2), ("mg_v",)]},# уровень 5
+    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3}, "ability": [("sprk",3,1,2), ("mg_v",)]},# уровень 6
+    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,1,3), ("mg_v",)]},# уровень 7
 ]
 PRIEST = [
-    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",2,1)]},             # уровень 1
-    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",2,1)]},             # уровень 2
-    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",3,1)]},             # уровень 3
-    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",3,2)]},             # уровень 4
-    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",3,2), ("aura",6)]},# уровень 5
-    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",4,2), ("aura",6)]},# уровень 6
-    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",6,3), ("aura",5)]},# уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",2,1,UNLIM)]},             # уровень 1
+    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",2,1,UNLIM)]},             # уровень 2
+    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",3,1,UNLIM)]},             # уровень 3
+    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",3,2,UNLIM)]},             # уровень 4
+    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",3,2,UNLIM), ("aura",6)]},# уровень 5
+    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",4,2,UNLIM), ("aura",6)]},# уровень 6
+    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",6,3,UNLIM), ("aura",5)]},# уровень 7
 ]
 CLASSES = {
     "warrior": WARRIOR,
@@ -89,7 +92,7 @@ MONSTERS = [
         {"name": "Гоблин-вор",       "bonus": {"at": 0, "df": 1, "hp": 5},            "xp": 2, "gd": 2, "ability": []},
         {"name": "Гоблин-лучник",    "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3}, "xp": 2, "gd": 2, "ability": []},
         {"name": "Орк-новичок",      "bonus": {"at": 1, "df": 1, "hp": 7},            "xp": 3, "gd": 3, "ability": []},
-        {"name": "Гоблин-шаман",     "bonus": {"at": 0, "df": 2, "hp": 6},            "xp": 3, "gd": 3, "ability": [("heal",2,1)]},
+        {"name": "Гоблин-шаман",     "bonus": {"at": 0, "df": 2, "hp": 6},            "xp": 3, "gd": 3, "ability": [("heal",2,1,UNLIM)]},
         {"name": "Орк-разведчик",    "bonus": {"at": 2, "df": 1, "hp": 6},            "xp": 2, "gd": 2, "ability": [("flee",)]},
         {"name": "Орк-дрессировщик", "bonus": {"at": 1, "df": 2, "hp": 4},            "xp": 1, "gd": 1, "ability": [("rat",)]},
     ],
@@ -384,7 +387,7 @@ EQUIPMENT = [
     {"code": "LW01", "name": "Клинок зари",              "class": None,     "bonus": {"at": 6, "df": 1}, "price": 8},  # пропало: первая атака в бою игнорирует защиту, была цена 10
     {"code": "LW02", "name": "Молот грома",              "class": None,     "bonus": {"at": 7, "df": -1, "dmg": 2}, "price": 10},
     {"code": "LS01", "name": "Броня предков",            "class": None,     "bonus": {"df": 4, "hp": 3}, "price": 8},  # пропало: иммунитет к первой атаке (раз за бой), была цена 10
-    {"code": "LS02", "name": "Мифриловая кольчуга",      "class": None,   "bonus": {"df": 3, "hp": 2}, "price": 7},  # пропало: -1 к получаемому урону от огня, была цена 10
+    {"code": "LS02", "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}, "price": 7},  # пропало: -1 к получаемому урону от огня, была цена 10
     {"code": "LA01", "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}, "price": 5},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
     {"code": "LA02", "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}, "price": 10},
     {"code": "LA03", "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "price": 4},     # пропало: +1 использование «Искры», была цена 10
@@ -409,31 +412,31 @@ EQUIPMENT = [
 # умение / использовать навык). Бонусы (bonus) -- числовые модификаторы
 # (at/df/hp/init/x_att/dmg/...), живут в bonus у класса/монстра/предмета.
 #
-# Формат записи: "id": {"name", "params": [...], "rules": [...]}.
+# Формат записи: "id": {"name", "params": [...]}.
 # params -- имена параметров, которые ability передаёт кортежем
-# (id, *params). rules -- логика (как у событий), ПОКА ЗАГЛУШКА (6.3+).
+# (id, *params).
 # id короткие: stk, std, sprk, aura, chut, mg_v, flee, heal, smm, infr,
 # ign_df, sprk_imm, fatk_imm, gb_atk, b_hit, hp_x_n, atk_rnd, breath, rat.
 
 ABILITIES = {
-    "stk":      {"name": "Стойкость",              "params": ["uses"],   "rules": []},
-    "std":      {"name": "Стойкость духа",         "params": [],         "rules": []},
-    "sprk":     {"name": "Искра",                  "params": ["dice", "uses"], "rules": []},
-    "aura":     {"name": "Святая аура",            "params": ["threshold"], "rules": []},
-    "chut":     {"name": "Чутьё",                  "params": [],         "rules": []},
-    "mg_v":     {"name": "Волшебное зрение",       "params": [],         "rules": []},
-    "flee":     {"name": "Сбегает при промахе",    "params": [],         "rules": []},
-    "heal":     {"name": "Лечение",                "params": ["amount", "uses"], "rules": []},
-    "smm":      {"name": "Призыв",                 "params": ["pool", "monster"], "rules": []},
-    "infr":     {"name": "Инферно",                "params": [],         "rules": []},
-    "ign_df":   {"name": "Игнор защиты (первая атака)", "params": [],    "rules": []},
-    "sprk_imm": {"name": "Иммунитет к Искре",      "params": [],         "rules": []},
-    "fatk_imm": {"name": "Иммунитет к первой атаке", "params": [],       "rules": []},
-    "gb_atk":   {"name": "+ к атаке гоблинам",     "params": ["value"],  "rules": []},
-    "hp_x_n":   {"name": "HP × число бойцов",      "params": [],         "rules": []},
-    "atk_rnd":  {"name": "Атака по случайному",    "params": ["count"],  "rules": []},
-    "breath":   {"name": "Пламенное дыхание",      "params": [],         "rules": []},
-    "rat":      {"name": "Гигантская крыса",       "params": [],         "rules": []},
+    "stk":      {"name": "Стойкость",              "params": ["abs", "r_uses", "b_uses"]},   # реализовано в 6.3
+    "sprk":     {"name": "Искра",                  "params": ["dice", "r_uses", "b_uses"]},
+    "heal":     {"name": "Лечение",                "params": ["amount", "r_uses", "b_uses"]},
+    "std":      {"name": "Стойкость духа",         "params": []},
+    "aura":     {"name": "Святая аура",            "params": ["threshold"]},
+    "chut":     {"name": "Чутьё",                  "params": []},
+    "mg_v":     {"name": "Волшебное зрение",       "params": []},
+    "flee":     {"name": "Сбегает при промахе",    "params": []},
+    "smm":      {"name": "Призыв",                 "params": ["pool", "monster"]},
+    "infr":     {"name": "Инферно",                "params": []},
+    "ign_df":   {"name": "Игнор защиты (первая атака)", "params": []},
+    "sprk_imm": {"name": "Иммунитет к Искре",      "params": []},
+    "fatk_imm": {"name": "Иммунитет к первой атаке", "params": []},
+    "gb_atk":   {"name": "+ к атаке гоблинам",     "params": ["value"]},
+    "hp_x_n":   {"name": "HP × число бойцов",      "params": []},
+    "atk_rnd":  {"name": "Атака по случайному",    "params": ["count"]},
+    "breath":   {"name": "Пламенное дыхание",      "params": []},
+    "rat":      {"name": "Гигантская крыса",       "params": []},
 }
 
 # ============================================================

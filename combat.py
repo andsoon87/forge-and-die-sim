@@ -35,9 +35,12 @@ class AbilityState:
         return self.r_left > 0 and self.b_left > 0
 
     def use(self) -> None:
-        """Объявление: тратит r_left/b_left; для stk -- накапливает stock."""
+        """Применение: r_left -= 1 всегда; b_left -= 1 -- только при первом
+           применении за раунд. Для stk -- накапливает stock.
+        """
+        if self.r_left == self.r_uses:
+            self.b_left -= 1
         self.r_left -= 1
-        self.b_left -= 1
         if self.id == "stk":
             self.stock += self.x
 
@@ -125,6 +128,7 @@ def _execute_action(action: dict, actor: tuple,
                     "absorbed": absorbed,
                 })
         return results
+    # применить умение стойкость
     elif action_kind == "stk":
         actor_obj = party[idx] if kind == "b" else monsters[idx]
         st = actor_obj.get("abilities", {}).get("stk")
@@ -135,6 +139,46 @@ def _execute_action(action: dict, actor: tuple,
         st.use()
         return [{"type": "stk", "actor": kind, "actor_index": idx,
                  "stock": st.stock}]
+    # применить умение Искра
+    elif action_kind == "sprk":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get("sprk")
+        if st is None:
+            raise ValueError("combat_action: sprk, но у актора нет sprk")
+        if not st.can_use():
+            raise ValueError("combat_action: sprk исчерпан (r/b left)")
+        if len(targets) != st.r_uses:
+            raise ValueError(
+                f"combat_action: sprk len(target)={len(targets)} != "
+                f"r_uses={st.r_uses}")
+        results = []
+        for target_j in targets:
+            if kind == "b":
+                if target_j >= len(monsters):
+                    raise ValueError(f"target {target_j} вне monsters")
+                target = monsters[target_j]
+                target_imm = "sprk_imm" in target.get("passive_ab", {})
+            else:
+                if target_j >= len(party):
+                    raise ValueError(f"target {target_j} вне party")
+                target = party[target_j]
+                target_imm = "sprk_imm" in target.get("passive_ab", {})
+            if target_imm:
+                dmg = 0
+                absorbed = True
+                rolls = []
+            else:
+                absorbed = False
+                rolls = [roll_d6() for _ in range(st.x)]
+                dmg = sum(rolls) + actor_obj["at"]
+            target["hp"] = max(0, target["hp"] - dmg)
+            results.append({
+                "type": "sprk", "actor": kind, "actor_index": idx,
+                "target_index": target_j,
+                "rolls": rolls, "damage": dmg, "absorbed": absorbed,
+            })
+        st.use()
+        return results   
     elif action_kind == "skip":
         return []
     else:
@@ -154,17 +198,24 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
     """
     hp_start = [b["hp"] for b in party]
     
-    # состояния способностей: actor["abilities"] = {id: AbilityState}
+    # активные способности: actor["abilities"] = {id: AbilityState}
+    # пассивные способности: actor["passive_ab"]
     # AbilityState -- только для боевых умений с 4 параметрами
     # (stk/sprk/heal); остальные (std/chut/flee/...) -- 6.3+ / вне боя.
     for actor in party + monsters:
         abilities = {}
+        passive_ab = {}
         for ab in actor.get("ability", []):
+            ab_id = ab[0]
             if ab[0] in ("stk", "sprk", "heal"):
-                ab_id, x, r_uses, b_uses = ab
+                _, x, r_uses, b_uses = ab
                 abilities[ab_id] = AbilityState(ab_id, x, r_uses, b_uses)
+            elif ab_id in ("ign_df", "sprk_imm", "fatk_imm", "gb_atk", "hp_x_n"):
+                passive_ab[ab_id] = ab[1:]
         if abilities:
             actor["abilities"] = abilities
+        if passive_ab:
+            actor["passive_ab"] = passive_ab
     combat_log = {
         "party": [
             {**{k: b[k] for k in ("init", "dmg", "x_att", "gpc") if b.get(k)},

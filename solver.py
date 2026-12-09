@@ -416,6 +416,14 @@ def bot_combat_action(state: dict, profile: str) -> dict:
     if st is not None and st.can_use():
         if b["hp"] < b["max_hp"] * PROFILES[profile]["stk_hp_pct"]:
             return {"kind": "stk", "target": []}
+    # sprk: маг бьёт искрами, если есть цели без иммунитета
+    sp = b.get("abilities", {}).get("sprk")
+    if sp is not None and sp.can_use():
+        no_imm = [j for j, m in enumerate(monsters)
+                  if m["hp"] > 0 and "sprk_imm" not in m.get("passive_ab", {})]
+        if no_imm:
+            targets = [random.choice(no_imm) for _ in range(sp.r_uses)]
+            return {"kind": "sprk", "target": targets}
     # attack: проверка на наличие целей
     alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
     if not alive:

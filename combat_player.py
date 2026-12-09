@@ -202,9 +202,13 @@ class CombatPlayerApp:
                     if st["id"] == "stk":
                         abil_part += (
                             f"  Стойк {st['x']}: "
-                            f"{st['r_left']}/{st['r_uses']}, "
                             f"{st['b_left']}/{st['b_uses']}, "
                             f"акт: {st['stock']},\n"
+                        )
+                    elif st["id"] == "sprk":
+                        abil_part += (
+                            f"  Искра {st['x']}: "
+                            f"{st['b_left']}/{st['b_uses']},\n"
                         )
             
             init = init_b[i] if i < len(init_b) else None
@@ -236,9 +240,13 @@ class CombatPlayerApp:
                     if st["id"] == "stk":
                         abil_part += (
                             f"  Стойк {st['x']}: "
-                            f"{st['r_left']}/{st['r_uses']}, "
                             f"{st['b_left']}/{st['b_uses']}, "
-                            f"акт: {st['stock']},/n"
+                            f"акт: {st['stock']},\n"
+                        )
+                    elif st["id"] == "sprk":
+                        abil_part += (
+                            f"  Искра {st['x']}: "
+                            f"{st['b_left']}/{st['b_uses']},\n"
                         )
             # результат броска инициативы
             init = init_m[i] if i < len(init_m) else None
@@ -276,16 +284,23 @@ class CombatPlayerApp:
                     a_type = a.get("type")
                     if a_type == "attack":
                         target = self.action_target_name(a)
-                        suffix = " (поглощено)" if a.get("absorbed") else ""
+                        suffix = "урон поглощен" if a.get("absorbed") else f"урон {a.get('damage', '?')}"
                         lines.append(
-                            f"  {n}. {actor} атакует {target}: "
-                            f"d6={a.get('roll', '?')}, "
-                            f"урон {a.get('damage', '?')}{suffix}"
+                            f"{n}. {actor} атакует {target}: "
+                            f", d6={a.get('roll', '?')}, {suffix}"
                         )
                     elif a_type == "stk":
                         lines.append(
-                            f"  {n}. {actor}: Стойкость "
+                            f"{n}. {actor}: Стойкость "
                             f"(поглощение: {a.get('stock', '?')})"
+                        )
+                    elif a_type == "sprk":
+                        target = self.action_target_name(a)
+                        rolls = a.get("rolls", [])
+                        suffix = "иммунитет к искрам" if a.get("absorbed") else f"урон {a.get('damage', '?')}"                        
+                        lines.append(
+                            f"{n}. {actor} осыпает искрами {target}: "
+                            f", d6={a.get('rolls', [])}, {suffix}"
                         )
                     else:
                         lines.append(

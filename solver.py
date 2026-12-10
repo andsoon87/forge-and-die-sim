@@ -15,8 +15,8 @@ from solvers import Solver
 # ============================================================
 # stk_hp_pct -- порог HP для объявления «Стойкости» (доля max_hp).
 PROFILES = {
-    "rusher":   {"stk_hp_pct": 0.9},
-    "cautious": {"stk_hp_pct": 0.7},
+    "rusher":   {"stk_hp_pct": 0.9, "heal_hp_pct": 0.6},
+    "cautious": {"stk_hp_pct": 0.7, "heal_hp_pct": 0.6},
 }
 # ============================================================
 # BotSolver -- обёртка над свободными bot_* функциями
@@ -424,6 +424,28 @@ def bot_combat_action(state: dict, profile: str) -> dict:
         if no_imm:
             targets = [random.choice(no_imm) for _ in range(sp.r_uses)]
             return {"kind": "sprk", "target": targets}
+    # heal: лечить раненого (hp < heal_hp_pct * max_hp), если есть
+    hl = b.get("abilities", {}).get("heal")
+    if hl is not None and hl.can_use():
+        hurt = [j for j, x in enumerate(party)
+                if x["hp"] > 0 and x["hp"] < x["max_hp"] * PROFILES[profile]["heal_hp_pct"]]
+        if hurt:
+            # пропорционально недостатку hp (max_hp - hp); целые, могут повторяться
+            need = {j: party[j]["max_hp"] - party[j]["hp"] for j in hurt}
+            total_need = sum(need.values())
+            targets = []
+            for _ in range(hl.r_uses):
+                # взвешенный случайный выбор пропорционально need
+                r = random.uniform(0, total_need)
+                acc = 0
+                pick = hurt[-1]
+                for j in hurt:
+                    acc += need[j]
+                    if r <= acc:
+                        pick = j
+                        break
+                targets.append(pick)
+            return {"kind": "heal", "target": targets}    
     # attack: проверка на наличие целей
     alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
     if not alive:

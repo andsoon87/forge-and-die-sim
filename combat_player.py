@@ -201,16 +201,21 @@ class CombatPlayerApp:
                 for st in abils[i]:
                     if st["id"] == "stk":
                         abil_part += (
-                            f"  Стойк {st['x']}: "
+                            f"  Стойк {st['x']}×{st['r_uses']}: "
                             f"{st['b_left']}/{st['b_uses']}, "
                             f"акт: {st['stock']},\n"
                         )
                     elif st["id"] == "sprk":
                         abil_part += (
-                            f"  Искра {st['x']}: "
+                            f"  Искра {st['x']}×{st['r_uses']}: "
                             f"{st['b_left']}/{st['b_uses']},\n"
                         )
-            
+                    elif st["id"] == "heal":
+                        abil_part += (
+                            f"  Молит {st['x']}×{st['r_uses']}: "
+                            f"{st['b_left']}/{st['b_uses']},\n"
+                        )            
+            # результат броска инициативы
             init = init_b[i] if i < len(init_b) else None
             init_part = f"Бросок иниц.: {init}" if init is not None else ""
             blocks.append(
@@ -239,13 +244,18 @@ class CombatPlayerApp:
                 for st in abils[i]:
                     if st["id"] == "stk":
                         abil_part += (
-                            f"  Стойк {st['x']}: "
+                            f"  Стойк {st['x']}×{st['r_uses']}: "
                             f"{st['b_left']}/{st['b_uses']}, "
                             f"акт: {st['stock']},\n"
                         )
                     elif st["id"] == "sprk":
                         abil_part += (
-                            f"  Искра {st['x']}: "
+                            f"  Искра {st['x']}×{st['r_uses']}: "
+                            f"{st['b_left']}/{st['b_uses']},\n"
+                        )
+                    elif st["id"] == "heal":
+                        abil_part += (
+                            f"  Молит {st['x']}×{st['r_uses']}: "
                             f"{st['b_left']}/{st['b_uses']},\n"
                         )
             # результат броска инициативы
@@ -287,7 +297,7 @@ class CombatPlayerApp:
                         suffix = "урон поглощен" if a.get("absorbed") else f"урон {a.get('damage', '?')}"
                         lines.append(
                             f"{n}. {actor} атакует {target}: "
-                            f", d6={a.get('roll', '?')}, {suffix}"
+                            f"d6={a.get('roll', '?')}, {suffix}"
                         )
                     elif a_type == "stk":
                         lines.append(
@@ -300,11 +310,17 @@ class CombatPlayerApp:
                         suffix = "иммунитет к искрам" if a.get("absorbed") else f"урон {a.get('damage', '?')}"                        
                         lines.append(
                             f"{n}. {actor} осыпает искрами {target}: "
-                            f", d6={a.get('rolls', [])}, {suffix}"
+                            f"d6={a.get('rolls', [])}, {suffix}"
+                        )
+                    elif a_type == "heal":
+                        target = self.action_target_name(a)
+                        lines.append(
+                            f"{n}. {actor} лечит {target}: "
+                            f"+{a.get('heal', '?')} (HP {a.get('hp_after', '?')})"
                         )
                     else:
                         lines.append(
-                            f"  {n}. {actor}: неизвестное действие "
+                            f"{n}. {actor}: неизвестное действие "
                             f"({a_type!r})"
                         )
                 text = "\n".join(lines)
@@ -327,17 +343,16 @@ class CombatPlayerApp:
 
     def action_target_name(self, a: dict) -> str:
         idx = a.get("target_index", 0)
-        if a.get("actor") == "b":
-            # боец бил противника
-            if idx < len(self.monsters):
-                return opponent_name(self.monsters[idx])
-            return f"противник {idx}"
-        else:
-            # противник бил бойца
+        side = a.get("target", "m")
+        if side == "b":
             if idx < len(self.party):
                 b = self.party[idx]
                 return data.CLASS_NAMES.get(b["class"], b["class"])
             return f"боец {idx}"
+        else:
+            if idx < len(self.monsters):
+                return opponent_name(self.monsters[idx])
+            return f"противник {idx}"
 
 # ============================================================
 # main

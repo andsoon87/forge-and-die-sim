@@ -96,8 +96,8 @@ def _execute_action(action: dict, actor: tuple,
                 target["hp"] = max(0, target["hp"] - dmg)
                 results.append({
                     "type": "attack", "actor": "b", "actor_index": idx,
-                    "target_index": target_j, "roll": roll, "damage": dmg,
-                    "absorbed": absorbed,
+                    "target": "m", "target_index": target_j, "roll": roll,
+                    "damage": dmg, "absorbed": absorbed,
                 })
         else:
             actor_obj = monsters[idx]
@@ -124,8 +124,8 @@ def _execute_action(action: dict, actor: tuple,
                 target["hp"] = max(0, target["hp"] - dmg)
                 results.append({
                     "type": "attack", "actor": "m", "actor_index": idx,
-                    "target_index": target_idx, "roll": roll, "damage": dmg,
-                    "absorbed": absorbed,
+                    "target": "b", "target_index": target_idx, "roll": roll,
+                    "damage": dmg, "absorbed": absorbed,
                 })
         return results
     # применить умение стойкость
@@ -172,15 +172,49 @@ def _execute_action(action: dict, actor: tuple,
                 rolls = [roll_d6() for _ in range(st.x)]
                 dmg = sum(rolls) + actor_obj["at"]
             target["hp"] = max(0, target["hp"] - dmg)
+            target_side = "m" if kind == "b" else "b"
             results.append({
                 "type": "sprk", "actor": kind, "actor_index": idx,
-                "target_index": target_j,
+                "target": target_side, "target_index": target_j,
                 "rolls": rolls, "damage": dmg, "absorbed": absorbed,
             })
         st.use()
         return results   
+    # применить умение Лечение
+    elif action_kind == "heal":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get("heal")
+        if st is None:
+            raise ValueError("combat_action: heal, но у актора нет heal")
+        if not st.can_use():
+            raise ValueError("combat_action: heal исчерпан (r/b left)")
+        if len(targets) != st.r_uses:
+            raise ValueError(
+                f"combat_action: heal len(target)={len(targets)} != "
+                f"r_uses={st.r_uses}")
+        results = []
+        for target_j in targets:
+            if kind == "b":
+                if target_j >= len(party):
+                    raise ValueError(f"target {target_j} вне party")
+                target = party[target_j]
+            else:
+                if target_j >= len(monsters):
+                    raise ValueError(f"target {target_j} вне monsters")
+                target = monsters[target_j]
+            target["hp"] = min(target["max_hp"], target["hp"] + st.x)
+            results.append({
+                "type": "heal", "actor": kind, "actor_index": idx,
+                "target": kind, "target_index": target_j,
+                "heal": st.x, "hp_after": target["hp"],
+            })
+        for _ in targets:
+            st.use()
+        return results
+    # пропустить раунд
     elif action_kind == "skip":
         return []
+    # неизвестный код
     else:
         raise ValueError(
             f"combat_action: kind={action_kind!r} не реализован (6.3+)")

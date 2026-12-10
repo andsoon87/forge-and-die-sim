@@ -39,20 +39,20 @@ HUNTER = [
 MAGE = [
     {"xp_cost": 0,   "bonus": {"hp": 8,  "at": 2,  "df": 1}, "ability": [("sprk",1,1,1)]},            # уровень 1
     {"xp_cost": 6,   "bonus": {"hp": 9,  "at": 3,  "df": 1}, "ability": [("sprk",1,1,1), ("mg_v",)]}, # уровень 2
-    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1}, "ability": [("sprk",2,1,1), ("mg_v",)]}, # уровень 3
+    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1}, "ability": [("sprk",2,1,2), ("mg_v",)]}, # уровень 3
     {"xp_cost": 24,  "bonus": {"hp": 14, "at": 7,  "df": 2}, "ability": [("sprk",2,1,2), ("mg_v",)]}, # уровень 4
-    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2}, "ability": [("sprk",2,1,2), ("mg_v",)]}, # уровень 5
-    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3}, "ability": [("sprk",3,1,2), ("mg_v",)]}, # уровень 6
-    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,1,3), ("mg_v",)]}, # уровень 7
+    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2}, "ability": [("sprk",2,2,2), ("mg_v",)]}, # уровень 5
+    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3}, "ability": [("sprk",3,2,2), ("mg_v",)]}, # уровень 6
+    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,2,3), ("mg_v",)]}, # уровень 7
 ]
 PRIEST = [
-    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",2,1,UNLIM)]},             # уровень 1
-    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",2,1,UNLIM)]},             # уровень 2
-    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",3,1,UNLIM)]},             # уровень 3
-    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",3,2,UNLIM)]},             # уровень 4
-    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",3,2,UNLIM), ("aura",6)]}, # уровень 5
-    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",4,2,UNLIM), ("aura",6)]}, # уровень 6
-    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",6,3,UNLIM), ("aura",5)]}, # уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",2,1,3)]},             # уровень 1
+    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",2,1,3)]},             # уровень 2
+    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",3,1,3)]},             # уровень 3
+    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",3,2,4)]},             # уровень 4
+    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",3,2,4), ("aura",6)]}, # уровень 5
+    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",4,2,5), ("aura",6)]}, # уровень 6
+    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",6,3,5), ("aura",5)]}, # уровень 7
 ]
 CLASSES = {
     "warrior": WARRIOR,

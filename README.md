@@ -94,7 +94,7 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 `data.py` стоит `price: 0` — это осознанно, чтобы бот их не продавал; цены из §10 вернутся вместе с 
 реализацией свойств. Цены эликсиров (2/6/13/40/6) — актуальны.
 
-**Бонусы и способности (6.0-6.3).** У классов, монстров и предметов — единый формат: `bonus` (числовые 
+**Бонусы и способности (6.0-6.5).** У классов, монстров и предметов — единый формат: `bonus` (числовые 
 модификаторы: `hp`, `at`, `df`, `init`, …) и `ability` (список кортежей `(id, *params)` — то, что даёт выбор 
 действия). Способности описаны в `data.ABILITIES` (`{"name", "params"}`; И `bonus`, и `ability` 
 пересчитываются в `recalc_stats` из `data.CLASSES[level-1]` (как `at`/`df`), т.е. level-up обновляет их 
@@ -106,7 +106,7 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 («до конца ближайшего следующего боя»: `make_fighter_copy` при входе в бой добавляет `init` к копии и
 уменьшает `turns_left`; `tick_active_effects` такие эффекты пропускает).
 
-Способности в бою (6.3): `AbilityState` (в `combat.py`) — состояние одной способности (`id`, `x`,
+Способности в бою (6.5): `AbilityState` (в `combat.py`) — состояние одной способности (`id`, `x`,
 `r_uses`/`b_uses` — лимиты за раунд/бой, `r_left`/`b_left`, `stock`). Создаётся в `run_combat` при старте
 из `ability` участников (`actor["abilities"][id]`), `reset_round` — в начале каждого раунда. `use()`:
 `r_left -= 1` всегда, `b_left -= 1` — только при первом применении за раунд.
@@ -115,17 +115,21 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 по носителю при `stock > 0` поглощается (`dmg=0`, `stock -= 1`, `absorbed=True`).
 
 `sprk` (Искра): `kind="sprk"`, `target` — длина `r_uses`, каждая — отдельная искра. Урон = `x × d6 + at`
-(игнор DF; `x` = число d6). Если у цели `sprk_imm` — урон 0, `absorbed=True`. Пассивные способности
-(`ign_df`, `sprk_imm`, `fatk_imm`, `gb_atk`, `hp_x_n`) — в `actor["passive_ab"]` (dict, при старте боя).
-Политика `rusher`: `sprk` — всегда, если `can_use` и есть живые цели без `sprk_imm`. 
+(игнор DF; `x` = число d6). Если у цели `sprk_imm` — урон 0, `absorbed=True`. 
 
-Остальные умения — 6.5+.
+`heal` (Молитва/Лечение): `kind="heal"`, `target` — длина `r_uses`, цель — **своя** сторона
+(боец лечит бойца, монстр — монстра), `+x` HP с клэмпом `max_hp`. Политика `rusher`: лечить, если
+есть раненый (`hp < heal_hp_pct * max_hp`), цели — взвешенно по недостатку HP.
+
+Пассивные способности (`ign_df`, `sprk_imm`, `fatk_imm`, `gb_atk`, `hp_x_n`) — в `actor["passive_ab"]` 
+(dict, при старте боя). В `action` поле `"target": "b"|"m"` — сторона цели (плеер не гадает по `type`).
+Остальные умения — 6.6+
 
 `run_combat` получает боевые копии (`make_fighter_copy`), оригиналы `party` не мутируются; возвращает 
 `(combat_log, changes)` с дельтами `hp_delta`/`xp_delta`/`gold_delta`, `play_one_game` применяет их к `party`.
 
-**Профили бота.** Настройки — в `solver.py` (`PROFILES`: `stk_hp_pct` — порог HP для `stk`, доля
-`max_hp`). Неизвестный профиль — `ValueError` в `BotSolver.__init__`.
+**Профили бота.** Настройки — в `solver.py` (`PROFILES`: `stk_hp_pct` — порог HP для `stk`,
+`heal_hp_pct` — порог HP для `heal`, доли `max_hp`). Неизвестный профиль — `ValueError` в `BotSolver.__init__`.
 
 **`resolve_tile` предлагает, `bot_*` решают.** `resolve_tile(position, floor_state, party) -> list[Action]` — 
 только варианты. `bot_move` — направление, `bot_decide` — выбор `Action`. Не смешивать.
@@ -197,6 +201,14 @@ buy «про запас» (до свободных слотов после sell,
   чтобы «стеклянную пушку» (мага) не били, пока жив бронированный воин. Реализация —
   в `_execute_action`/`bot_combat_action` (фильтр целей), `ranged` — из `bonus`
   (снаряжение: `equipped_weapon`). Этап — после 6.4/6.5, отдельно.
+
+- **MSolver и умения (при рефакторинге профилей).** `RandomMSolver` сейчас — только
+  `attack`/`skip`, умения (`stk`/`sprk`/`heal`) монстров-классов из лагеря не используются.
+  После рефакторинга (`rusher.py`/`msolver.py` — свои настройки в начале файла) —
+  `msolver` получит свои политики умений (сейчас — общая логика с `bot_combat_action`
+  не вводится, чтобы не плодить `profile`-параметры до рефакторинга).
+
+## Запуск
 
 ## Запуск
 

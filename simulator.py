@@ -33,7 +33,7 @@ from equipment import (
     grant_item, collect_trash, trim_inventories,
     resolve_trade, resolve_treasure,
 )
-from solvers import make_solver
+from solvers import make_solver, PROFILE_NAMES
 from msolver import make_msolver
 from combat import run_combat
 
@@ -925,7 +925,7 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
         random.shuffle(equipment_decks[q])
     
     # решатель за монстров
-    msolver = make_msolver("random")    
+    msolver = make_msolver()    
     
     # создание команды
     party = create_party(class_name, equipment_decks)
@@ -1115,8 +1115,8 @@ def print_progress(current: int, total: int, stats: dict, elapsed: float) -> Non
     print(f"\r{line}", end="", flush=True)
 
 
-def run_simulation(n_games: int, class_name: str, solver_kind: str,
-                   profile: str, seed_base: int = None,
+def run_simulation(n_games: int, class_name: str, profile: str, 
+                   seed_base: int = None,
                    no_progress: bool = False) -> None:
     """Прогоняет N партий, пишет логи, выводит статистику."""
     run_id = make_run_id()
@@ -1126,7 +1126,7 @@ def run_simulation(n_games: int, class_name: str, solver_kind: str,
     started_at = datetime.now().isoformat()
     stats = {}
     start_time = time.time()
-    solver = make_solver(solver_kind, profile)
+    solver = make_solver(profile)
 
     for i in range(n_games):
         seed = (seed_base + i) if seed_base is not None else None
@@ -1151,7 +1151,6 @@ def run_simulation(n_games: int, class_name: str, solver_kind: str,
     meta = {
         "run_id": run_id,
         "class": class_name,
-        "solver_kind": solver_kind,
         "profile": profile,
         "n_games": n_games,
         "seed_base": seed_base,
@@ -1174,31 +1173,26 @@ def run_simulation(n_games: int, class_name: str, solver_kind: str,
 # ============================================================
 # CLI
 # ============================================================
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Forge & Die Simulator")
     parser.add_argument("--games", type=int, default=config.DEFAULT_GAMES,
                         help="число партий")
     parser.add_argument("--class", dest="class_name", default=config.DEFAULT_CLASS,
                         help="класс бойца (warrior)")
-    parser.add_argument("--solver", default="bot",
-                        choices=["bot", "human", "nn"],
-                        help="кто принимает решения (bot/human/nn)")
     parser.add_argument("--profile", default=config.DEFAULT_PROFILE,
-                        help="профиль бота (rusher)")
+                        choices=PROFILE_NAMES,
+                        help="профиль бота (rusher/cautious/balanced)")
     parser.add_argument("--seed", type=int, default=None,
                         help="базовый сид (для воспроизводимости)")
     parser.add_argument("--no-progress", action="store_true",
                         help="не выводить прогресс")
     return parser.parse_args()
 
-
 def main() -> None:
     args = parse_args()
     run_simulation(
         n_games=args.games,
         class_name=args.class_name,
-        solver_kind=args.solver,
         profile=args.profile,
         seed_base=args.seed,
         no_progress=args.no_progress,

@@ -1,14 +1,23 @@
 """MSolver: решатель за противников (монстров, обитателей лагерей, мимиков).
 
 Не путать с Solver (solver.py) -- тот за игроков. MSolver -- «ведущий»,
-управляет соперниками. В 6.2 -- только случайный выбор цели/действия
-(поведение как в 6.1), без умений.
+управляет соперниками. Умения (stk/sprk/heal) -- зеркально профилю rusher,
+стороны заменены: монстр лечит монстра, бьёт искрами бойцов.
 """
 import random
-
-
+# ============================================================
+# Настройки MSolver (балансировка — здесь).
+# ============================================================
+# Порог HP для объявления «Стойкости» (доля max_hp).
+STK_HP_PCT = 0.9
+# Порог HP для лечения (доля max_hp).
+HEAL_HP_PCT = 0.6
+# ============================================================
+# Класс
+# ============================================================
 class MSolver:
-    """Интерфейс решателя за противников."""
+    """Решатель за противников: атака по случайной живой цели + умения
+    (stk/sprk/heal)."""
 
     def combat_action(self, state):
         """Одно действие на текущую очередь монстра.
@@ -17,29 +26,53 @@ class MSolver:
         actor = ("m", i) -- чья очередь.
         Возвращает {"kind", "target": [j, ...]}.
         """
-        raise NotImplementedError
-
-
-class RandomMSolver(MSolver):
-    """Случайный MSolver: всегда обычная атака по случайной живой цели."""
-
-    def combat_action(self, state):
         party = state["party"]
         monsters = state["monsters"]
         actor_kind, actor_idx = state["actor"]
         m = monsters[actor_idx]
-        # живые бойцы
+        # stk: если hp ниже порога и есть запас использований
+        st = m.get("abilities", {}).get("stk")
+        if st is not None and st.can_use():
+            if m["hp"] < m["max_hp"] * STK_HP_PCT:
+                return {"kind": "stk", "target": []}
+        # sprk: бить искрами, если есть цели без иммунитета
+        sp = m.get("abilities", {}).get("sprk")
+        if sp is not None and sp.can_use():
+            no_imm = [j for j, b in enumerate(party)
+                      if b["hp"] > 0 and "sprk_imm" not in b.get("passive_ab", {})]
+            if no_imm:
+                targets = [random.choice(no_imm) for _ in range(sp.r_uses)]
+                return {"kind": "sprk", "target": targets}
+        # heal: лечить раненого монстра (hp < HEAL_HP_PCT * max_hp), если есть
+        hl = m.get("abilities", {}).get("heal")
+        if hl is not None and hl.can_use():
+            hurt = [j for j, x in enumerate(monsters)
+                    if x["hp"] > 0 and x["hp"] < x["max_hp"] * HEAL_HP_PCT]
+            if hurt:
+                need = {j: monsters[j]["max_hp"] - monsters[j]["hp"] for j in hurt}
+                total_need = sum(need.values())
+                targets = []
+                for _ in range(hl.r_uses):
+                    r = random.uniform(0, total_need)
+                    acc = 0
+                    pick = hurt[-1]
+                    for j in hurt:
+                        acc += need[j]
+                        if r <= acc:
+                            pick = j
+                            break
+                    targets.append(pick)
+                return {"kind": "heal", "target": targets}
+        # attack: обычная атака по случайной живой цели
         alive = [j for j, b in enumerate(party) if b["hp"] > 0]
         if not alive:
             return {"kind": "skip", "target": []}
         x_att = m.get("x_att", 1)
-        # для x_att -- каждая атака своя случайная цель
         target = [random.choice(alive) for _ in range(x_att)]
         return {"kind": "attack", "target": target}
-
-
-def make_msolver(kind: str = "random") -> MSolver:
-    """Фабрика MSolver. Пока только 'random'."""
-    if kind == "random":
-        return RandomMSolver()
-    raise ValueError(f"Неизвестный msolver kind: {kind!r}")
+# ============================================================
+# Фабрика
+# ============================================================
+def make_msolver() -> MSolver:
+    """Фабрика MSolver. Пока один класс -- MSolver."""
+    return MSolver()

@@ -28,6 +28,7 @@ from matplotlib.figure import Figure
 
 import config
 import data
+from solvers import PROFILE_NAMES
 
 # ============================================================
 # Настройки (сохранение между запусками)
@@ -622,7 +623,7 @@ class NewRunDialog:
         tk.Label(row, text="Стратегия бота:", width=16, anchor="w").pack(side=tk.LEFT)
         self.profile_var = tk.StringVar(value=nr.get("profile", config.DEFAULT_PROFILE))
         ttk.Combobox(row, textvariable=self.profile_var, state="readonly",
-                        values=["rusher"], width=10).pack(side=tk.LEFT)
+                        values=list(PROFILE_NAMES), width=10).pack(side=tk.LEFT)
 
         # Кнопки
         btns = tk.Frame(self.win); btns.pack(side=tk.TOP, pady=8)
@@ -667,14 +668,10 @@ class NewRunDialog:
 # ============================================================
 def main():
     settings = load_settings()
-
     run_dir = None
-    if len(sys.argv) > 1:
-        run_dir = sys.argv[1]
-    if not run_dir:
-        saved = settings.get("last_run_dir", "")
-        if saved and os.path.isdir(saved):
-            run_dir = saved
+    saved = settings.get("last_run_dir", "")
+    if saved and os.path.isdir(saved):
+        run_dir = saved
     if not run_dir:
         root = tk.Tk()
         root.withdraw()

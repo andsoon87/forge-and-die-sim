@@ -1,7 +1,7 @@
-"""Бот: стратегии принятия решений (реализация Solver).
+"""Профиль "cautious": осторожный бот (реализация Solver).
 
-Сюда переехали bot_move/bot_decide/bot_distribute/bot_trade и их хелперы
-из simulator.py. Логика не менялась.
+Копия rusher.py с другими значениями констант профиля.
+Логика bot_* пока идентична rusher; дальше профили эволюционируют независимо.
 """
 import random
 
@@ -13,39 +13,34 @@ from solvers import Solver
 # ============================================================
 # Настройки профилей бота (балансировка — здесь).
 # ============================================================
-# stk_hp_pct -- порог HP для объявления «Стойкости» (доля max_hp).
-PROFILES = {
-    "rusher":   {"stk_hp_pct": 0.9, "heal_hp_pct": 0.6},
-    "cautious": {"stk_hp_pct": 0.7, "heal_hp_pct": 0.6},
-}
+# Порог HP для объявления «Стойкости» (доля max_hp).
+STK_HP_PCT = 0.7
+# Порог HP для «Молитвы»/лечения (доля max_hp).
+HEAL_HP_PCT = 0.7
 # ============================================================
-# BotSolver -- обёртка над свободными bot_* функциями
+# Profile -- обёртка над свободными bot_* функциями
 # ============================================================
-class BotSolver(Solver):
-    """Решатель-бот. profile -- стиль ("rusher"/"cautious"/...)."""
-
-    def __init__(self, profile: str):
-        if profile not in PROFILES:
-            raise ValueError(f"Неизвестный профиль: {profile!r}")
-        self.profile = profile
+class Profile(Solver):
+    def __init__(self):
+        self.profile = "cautious"
 
     def move(self, floor_state, party):
-        return bot_move(floor_state, party, self.profile)
+        return bot_move(floor_state, party)
 
     def decide(self, available, party, floor_state, monsters):
-        return bot_decide(available, party, floor_state, self.profile, monsters)
+        return bot_decide(available, party, floor_state, monsters)
 
     def distribute(self, party):
-        return bot_distribute(party, self.profile)
+        return bot_distribute(party)
 
     def trade(self, party, floor_state):
-        return bot_trade(party, floor_state, self.profile)
+        return bot_trade(party, floor_state)
     
     def drink(self, party, floor_state):
-        return bot_drink(party, floor_state, self.profile)
+        return bot_drink(party, floor_state)
 
     def combat_action(self, state):
-        return bot_combat_action(state, self.profile)
+        return bot_combat_action(state)
 
 # ============================================================
 # Утилиты
@@ -74,11 +69,10 @@ def _available_elixirs(floor_state: dict) -> list:
         if is_elixir(code) and get_quality(code) in qualities:
             result.append(code)
     return result
-
 # ============================================================
 # Функции-стратегии, Решения бота (перенесены из simulator.py)
 # ============================================================
-def bot_move(floor_state: dict, party: list, profile: str) -> int:
+def bot_move(floor_state: dict, party: list) -> int:
     """Решает, куда шагнуть: 1 (вперёд) или -1 (назад).
 
     Учитывает край линии и пустую колоду:
@@ -100,45 +94,31 @@ def bot_move(floor_state: dict, party: list, profile: str) -> int:
         # вырожденный случай: некуда идти (не должно случаться)
         return 0
 
-    if profile == "rusher":
-        if can_forward:
-            return 1
-        return -1
-
-    # неизвестный профиль -- случайный выбор из допустимых
-    options = []
     if can_forward:
-        options.append(1)
-    if can_back:
-        options.append(-1)
-    return random.choice(options)
+        return 1
+    return -1
 # ------------------------------------------------------------
-def bot_decide(available: list, party: list, floor_state: dict, profile: str, monsters: list) -> int:
+def bot_decide(available: list, party: list, floor_state: dict, monsters: list) -> int:
     """Выбирает одно Action из списка доступных по профилю.
     available -- варианты на текущем тайле (len > 1; при len == 1 не вызывается).
     monsters  -- противники, вытянутые до решения (None, если боя нет).
 
-    Rusher: HIRE > FORGE > FIGHT > SKIP > FLEE.
-    Неизвестный профиль: случайное действие из доступных.
+    HIRE > FORGE > FIGHT > SKIP > FLEE.
     """
-    if profile == "rusher":
-        if data.Action.HIRE in available:
-            return data.Action.HIRE
-        if data.Action.FORGE in available:
-            return data.Action.FORGE
-        if data.Action.FIGHT in available:
-            return data.Action.FIGHT
-        if data.Action.SKIP in available:
-            return data.Action.SKIP
-        if data.Action.FLEE in available:
-            return data.Action.FLEE
-        # страховка: не должно случаться, если available не пуст
-        return available[0]
-
-    # по умолчанию -- первый вариант
-    return random.choice(available)
+    if data.Action.HIRE in available:
+        return data.Action.HIRE
+    if data.Action.FORGE in available:
+        return data.Action.FORGE
+    if data.Action.FIGHT in available:
+        return data.Action.FIGHT
+    if data.Action.SKIP in available:
+        return data.Action.SKIP
+    if data.Action.FLEE in available:
+        return data.Action.FLEE
+    # страховка: не должно случаться, если available не пуст
+    return available[0]
 # ------------------------------------------------------------
-def bot_drink(party: list, floor_state: dict, profile: str) -> list:
+def bot_drink(party: list, floor_state: dict) -> list:
     """Решает, кто какие эликсиры пьёт в начале хода (до distribute).
 
     За ход боец пьёт не более 1 эликсира (RULES.md §10.5).
@@ -187,7 +167,7 @@ def bot_drink(party: list, floor_state: dict, profile: str) -> list:
             decisions.append((idx, chosen))
     return decisions
 # ------------------------------------------------------------
-def bot_trade(party: list, floor_state: dict, profile: str) -> list:
+def bot_trade(party: list, floor_state: dict) -> list:
     """Выбирает сделки на торговце.
        
        Сделка -- (boiets_idx, code). Тип по code[1] (см. resolve_trade):
@@ -284,7 +264,7 @@ def bot_trade(party: list, floor_state: dict, profile: str) -> list:
                     estimated_gold -= price
     return deals
 # ------------------------------------------------------------
-def bot_distribute(party: list, profile: str) -> tuple:
+def bot_distribute(party: list) -> tuple:
     """Перераспределяет снаряжение и золото между живыми бойцами.
 
     Трупы -- источник (их inventory/gold идут в общий котёл), но не получатели.
@@ -399,7 +379,7 @@ def bot_distribute(party: list, profile: str) -> tuple:
 
     return events, trash
 # ------------------------------------------------------------
-def bot_combat_action(state: dict, profile: str) -> dict:
+def bot_combat_action(state: dict) -> dict:
     """Одно боевое действие бойца (6.2: только обычная атака).
 
     state: {"party", "monsters", "participants", "round_num", "actor"}.
@@ -414,7 +394,7 @@ def bot_combat_action(state: dict, profile: str) -> dict:
     # stk: если hp ниже порога профиля и есть запас использований
     st = b.get("abilities", {}).get("stk")
     if st is not None and st.can_use():
-        if b["hp"] < b["max_hp"] * PROFILES[profile]["stk_hp_pct"]:
+        if b["hp"] < b["max_hp"] * STK_HP_PCT:
             return {"kind": "stk", "target": []}
     # sprk: маг бьёт искрами, если есть цели без иммунитета
     sp = b.get("abilities", {}).get("sprk")
@@ -428,7 +408,7 @@ def bot_combat_action(state: dict, profile: str) -> dict:
     hl = b.get("abilities", {}).get("heal")
     if hl is not None and hl.can_use():
         hurt = [j for j, x in enumerate(party)
-                if x["hp"] > 0 and x["hp"] < x["max_hp"] * PROFILES[profile]["heal_hp_pct"]]
+                if x["hp"] > 0 and x["hp"] < x["max_hp"] * HEAL_HP_PCT]
         if hurt:
             # пропорционально недостатку hp (max_hp - hp); целые, могут повторяться
             need = {j: party[j]["max_hp"] - party[j]["hp"] for j in hurt}

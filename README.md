@@ -20,20 +20,133 @@
 |        Файл        | Назначение                                                                            |
 |:------------------:|:--------------------------------------------------------------------------------------|
 |     `RULES.md`     | Правила игры (источник истины)                                                        |
-|    `config.py`     | Константы проекта (`PROJECT_VERSION`, лимиты, пути, дефолты)                          |
-|     `data.py`      | Игровые данные: классы, стартовое снаряжение (`STARTING_EQUIPMENT`), предметы (`EQUIPMENT`), таблица качества (`EQUIPMENT_QUALITY_TABLE`), монстры, тайлы, действия, таблицы лагерей, 20 карт событий. **Только читается** |
-|   `simulator.py`   | Движок: ходьба, бой, найм, события, сокровищницы, торговец, level-up, `free_phase` (вкл. `solver.drink`), побег, запись лога партии; `make_fighter_copy` |
-|     `combat.py`    | Бой: `run_combat` (раунды, инициатива, `_execute_action`, награда); работает с копиями, возвращает дельты |
-|   `equipment.py`   | Снаряжение и эликсиры: `get_equipment`/`get_slot`/`get_quality`/`is_elixir`, `recalc_stats`, `grant_item`, `collect_trash`, `trim_inventories`, `resolve_trade`, `resolve_treasure`, `_roll_quality` |
-|    `solvers.py`    | `Solver`-интерфейс (`move`/`decide`/`distribute`/`trade`/`drink`/`combat_action`), `make_solver(kind, profile)`, заглушки `Human`/`NN` |
-|     `solver.py`    | `BotSolver` + `bot_move`/`bot_decide`/`bot_distribute`/`bot_trade`/`bot_drink`/`bot_combat_action` |
-|    `msolver.py`    | `MSolver`-интерфейс, `RandomMSolver`, `make_msolver(kind)` — решения за противников   |
+|    `config.py`     | Константы проекта: версия, лимиты, пути, значения по умолчанию                        |
+|     `data.py`      | Игровые данные: классы, предметы, монстры, тайлы, события. **Только читается**        |
+|   `simulator.py`   | Движок: ходьба по полю, свободная фаза, разрешение тайлов, главный цикл партии        |
+|     `combat.py`    | Бой: раунды, инициатива, действия, способности в бою, награда                         |
+|   `equipment.py`   | Снаряжение и эликсиры: пересчёт характеристик, предметы, торговец, сокровищница       |
+|    `solvers.py`    | Шаблон решателя за команду и фабрика профилей                                         |
+|     `rusher.py`    | Профиль `rusher`: быстрый и агрессивный бот                                           |
+|    `cautious.py`   | Профиль `cautious`: осторожный бот (копия `rusher.py` с другими настройками)          |
+|    `balanced.py`   | Профиль `balanced`: сбалансированный бот (копия `rusher.py` с другими настройками)    |
+|    `msolver.py`    | Решатель за противников (монстров, обитателей лагерей, мимиков)                       |
 |   `run_player.py`  | Tkinter-обозреватель прогона: таблица партий, сводка, гистограммы, TSV                |
 |  `game_player.py`  | Tkinter-плеер одной партии: карта этажей, таблица шагов, свойства, график             |
 | `combat_player.py` | Tkinter-плеер одного боя: бойцы / раунды / противники, действия раунда                |
 
+### Состав модулей
 
-Запуск плееров: `run_player` → `game_player` (двойной клик по партии) → `combat_player` (кнопка «Открыть бой»).
+**`config.py`** — константы проекта.
+- `PROJECT_VERSION` — версия проекта.
+- `LOGS_DIR` — папка логов.
+- `DEFAULT_GAMES` / `DEFAULT_PROFILE` / `DEFAULT_CLASS` — значения по умолчанию.
+- `MAX_FLOOR_STEPS` / `MAX_COMBAT_STEPS` — защиты от зацикливания.
+- `MAX_POINTS` — лимит точек графика.
+
+**`data.py`** — игровые данные (только читается).
+- `CLASSES` — таблицы классов по уровням.
+- `STARTING_EQUIPMENT` — стартовые предметы.
+- `CAMP_CLASS` — классы обитателей лагерей.
+- `MONSTERS` / `MONSTER_POOLS_BY_FLOOR` — монстры и пулы по этажам.
+- `SPECIAL_MONSTERS` — боссы (Minotaur Guard, Дракон).
+- `MIMICS` — мимики сокровищниц.
+- `TILES` — 61 тайл.
+- `TileType` / `Action` — перечисления.
+- `CAMP_LEVEL_TABLE` / `CAMP_ENEMY_MAX` / `CAMP_NEUTRAL_MAX` — таблицы найма.
+- `EQUIPMENT_QUALITY_TABLE` / `ELIXIR_QUALITY_BY_FLOOR` — таблицы сокровищницы и торговца.
+- `EQUIPMENT` — предметы и эликсиры.
+- `ABILITIES` — описания способностей.
+- `EVENTS` — 20 карт событий.
+
+**`simulator.py`** — движок партии.
+- Утилиты:
+  - `roll_d6` — бросок кубика.
+  - `snapshot_boiets` — снимок бойца для лога.
+- Инициализация:
+  - `create_boiets` — боец класса/уровня.
+  - `create_party` — команда со стартовым предметом.
+  - `create_floor_state` — этаж: тайлы, колоды, позиция.
+- События:
+  - `eval_condition` — вычисление условия.
+  - `resolve_select` — выбор бойцов.
+  - `play_event_rules` — проигрывание правил (d6 здесь).
+  - `apply_event` — применение без бросков.
+  - `tick_active_effects` — тик длительных эффектов.
+- Свободная фаза:
+  - `cleanup_dead` — уборка трупов.
+  - `check_level_up` — повышение уровня.
+  - `_apply_drink` — исполнение напитков.
+  - `free_phase` — последовательность начала хода.
+- Монстры:
+  - `draw_monsters` — монстры по формуле тайла.
+  - `build_camp_monsters` — обитатель лагеря.
+  - `build_event_monsters` — монстры из события.
+  - `build_mimic` — мимик.
+  - `make_fighter_copy` — боевая копия с эффектами.
+- Тайлы:
+  - `_roll_camp` — броски найма.
+  - `_camp_available` — варианты в лагере.
+  - `_camp_snapshot` — снимок лагеря.
+  - `_ensure_monsters` — сбор боевых экземпляров.
+  - `resolve_tile` — предложение `list[Action]`.
+- Партия:
+  - `finalize_game` — финализация лога.
+  - `play_one_game` — главный цикл партии.
+- Прогон:
+  - `make_run_id` — id прогона.
+  - `print_progress` — строка прогресса.
+  - `run_simulation` — прогон N партий.
+- CLI:
+  - `parse_args` — аргументы CLI.
+  - `main` — точка входа.
+
+**`combat.py`** — бой.
+- `AbilityState` — состояние способности (лимиты, `stock`).
+- `roll_d6` — дубль, чтобы не было цикла.
+- `_execute_action` — исполнение решения решателя.
+- `run_combat` — раунды, инициатива, награда.
+
+**`equipment.py`** — снаряжение и эликсиры.
+- `get_equipment` / `get_quality` / `get_slot` / `is_elixir` — доступ по коду.
+- `recalc_stats` — пересчёт характеристик.
+- `grant_item` — выдача предмета.
+- `collect_trash` — возврат в колоды.
+- `trim_inventories` — обрезка до 6.
+- `_roll_quality` / `resolve_treasure` — сокровищница.
+- `resolve_trade` — сделки торговца.
+
+**`solvers.py`** — шаблон решателя.
+- `PROFILE_NAMES` — белый список профилей.
+- `Solver` — интерфейс (`move`/`decide`/`distribute`/`trade`/`drink`/`combat_action`).
+- `make_solver(profile)` — фабрика профиля.
+
+**`rusher.py`** (и копии `cautious.py` / `balanced.py`) — профиль бота.
+- `STK_HP_PCT` / `HEAL_HP_PCT` — пороги стойкости и лечения.
+- `Profile(Solver)` — обёртка над `bot_*`.
+- `bot_move` / `bot_decide` / `bot_distribute` / `bot_trade` / `bot_drink` / `bot_combat_action` — решения профиля.
+- `_item_value` / `_fits_class` / `_heal_amount` / `_available_elixirs` — хелперы.
+
+**`msolver.py`** — решатель за противников.
+- `STK_HP_PCT` / `HEAL_HP_PCT` — пороги (независимы от профилей).
+- `MSolver` — атака + умения `stk`/`sprk`/`heal`.
+- `make_msolver()` — фабрика.
+
+**`run_player.py`** — обозреватель прогона.
+- `RunPlayerApp` — таблица, сводка, графики, TSV.
+- `NewRunDialog` — диалог «Новый прогон».
+- `load_run` / `compute_stats` — загрузка и статистика.
+- `load_settings` / `save_settings` — настройки.
+
+**`game_player.py`** — плеер одной партии.
+- `GamePlayerApp` — карта, шаги, свойства, график.
+- `compute_series` — метрики по шагам.
+- `open_boiets_details` — диалог деталей бойцов.
+- `tile_type_name` / `action_name` / `result_name` / `equipment_name` — имена.
+- `load_settings` / `save_settings` — настройки.
+
+**`combat_player.py`** — плеер одного боя.
+- `CombatPlayerApp` — бойцы, раунды, противники, действия.
+- `opponent_name` / `opponent_stats` / `result_name` / `combat_title` — имена и статы.
 
 ## Архитектура и соглашения
 
@@ -51,12 +164,12 @@
 - противники — в боевых экземплярах (`draw_monsters` / `build_camp_monsters`).
 
 **Решатели (`Solver`).** Движок не знает, кто принимает решения: `play_one_game` получает готовый `solver` и 
-зовёт `solver.move/decide/distribute/trade/drink/combat_action`. `make_solver(kind, profile)` — фабрика: `bot` 
-→ `BotSolver` (стили `rusher`/...), `human`/`nn` — заглушки (после 8.0). CLI: `--solver bot|human|nn`, 
-`--profile ...`. Противники — **отдельный** `MSolver` (`msolver.py`), не `Solver`: решения за монстров — 
-«ведущий», не игрок. `run_combat` получает оба (`solver`, `msolver`); на каждую очередь вызывается 
-`combat_action(state) -> {"kind", "target"}` (`kind`: `"attack"` | `"skip"` | id умения; `target`: список 
-целей). В 6.3 реализованы `attack`, `skip`, `stk`; остальные умения — `ValueError` (6.4+).
+зовёт `solver.move/decide/distribute/trade/drink/combat_action`. `make_solver(profile)` — фабрика: 
+`"rusher"`/`"cautious"`/`"balanced"` → `Profile()` из одноимённого модуля (`human`/`nn` — после 8.0). 
+CLI: `--profile rusher|cautious|balanced`. Противники — **отдельный** `MSolver` (`msolver.py`), не `Solver`: 
+решения за монстров — «ведущий», не игрок. `run_combat` получает оба (`solver`, `msolver`); на каждую очередь 
+вызывается `combat_action(state) -> {"kind", "target"}` (`kind`: `"attack"` | `"skip"` | id умения; `target`: 
+список целей). Реализованы `attack`, `skip`, `stk`, `sprk`, `heal`; остальные умения — `ValueError` (6.6+).
 
 **Логи — для плееров, не для чтения глазами.** В логах коды/ссылки (`tile_id`, `source` = `{type, pool, 
 monster}` / `{type, class, level}`, `action` как int). Имена восстанавливаются из `data.py`. `combat_log` 
@@ -128,8 +241,10 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 `run_combat` получает боевые копии (`make_fighter_copy`), оригиналы `party` не мутируются; возвращает 
 `(combat_log, changes)` с дельтами `hp_delta`/`xp_delta`/`gold_delta`, `play_one_game` применяет их к `party`.
 
-**Профили бота.** Настройки — в `solver.py` (`PROFILES`: `stk_hp_pct` — порог HP для `stk`,
-`heal_hp_pct` — порог HP для `heal`, доли `max_hp`). Неизвестный профиль — `ValueError` в `BotSolver.__init__`.
+**Профили бота.** Каждый профиль — отдельный модуль (`rusher.py`/`cautious.py`/`balanced.py`) с классом 
+`Profile(Solver)` и настройками-константами в начале файла (`STK_HP_PCT` — порог HP для `stk`, `HEAL_HP_PCT` — 
+порог HP для `heal`, доли `max_hp`). Сейчас `bot_*` во всех трёх модулях идентичны; профили отличаются только 
+значениями констант (дальше эволюционируют независимо). Неизвестный профиль — `ValueError` в `make_solver`.
 
 **`resolve_tile` предлагает, `bot_*` решают.** `resolve_tile(position, floor_state, party) -> list[Action]` — 
 только варианты. `bot_move` — направление, `bot_decide` — выбор `Action`. Не смешивать.
@@ -176,8 +291,8 @@ buy «про запас» (до свободных слотов после sell,
 **`run_combat(party, monsters, solver, msolver)`** (в `combat.py`) — без `kind`. `party` — **боевые копии** 
 (`make_fighter_copy`), `monsters` — боевые экземпляры с полем `source` (`{"type": "monster", ...}` / 
 `{"type": "camp", ...}`), по нему плееры различают тип. Решения — через `solver` (бойцы) / `msolver` 
-(монстры), `combat_action(state)` на каждую очередь; `_execute_action` исполняет (`attack`/`skip`), цель 
-**не** перевыбирается. Возвращает `(combat_log, changes)`: `changes` — дельты 
+(монстры), `combat_action(state)` на каждую очередь; `_execute_action` исполняет (`attack`/`skip`/`stk`/`sprk`/`heal`), 
+цель **не** перевыбирается. Возвращает `(combat_log, changes)`: `changes` — дельты 
 `hp_delta`/`xp_delta`/`gold_delta` по порядку `party` (оригиналы не трогаются). Награда — 
 `sum(m["xp"])`, `sum(m["gd"])`, делёж между выжившими. Чистка трупов — не здесь, а в `free_phase`.
 
@@ -188,12 +303,6 @@ buy «про запас» (до свободных слотов после sell,
 **TSV** — таб, `utf-8-sig`; галочки управляют и графиком, и TSV.
 ## TODO (архитектура, будущее)
 
-- **Профили бота (после 6.4/6.5, при `cautious`).** Сейчас `solver.py` — `BotSolver` +
-  общие `bot_*` (с `if profile == "rusher"` внутри) + `PROFILES`. Когда появится второй
-  профиль: `solver.py` → `bot.py` (`BotSolver` + общие `bot_*`), `rusher.py`/`cautious.py` —
-  только профильные `bot_*`/настройки, `solvers.py` — фабрика (`make_solver("bot", "rusher")`
-  → `BotSolver(RusherBot())`). Рефакторинг — отдельным этапом, не смешивать с механиками.
-
 - **Ближний/дальний бой (`ranged`).** Бонус `bonus["ranged"]: true` у участников
   (монстров — у нескольких; бойцов — у оружия: луки, посохи). Обычная атака:
   участник **без** `ranged` может бить только **ближних** (`ranged=false`), и только
@@ -202,19 +311,12 @@ buy «про запас» (до свободных слотов после sell,
   в `_execute_action`/`bot_combat_action` (фильтр целей), `ranged` — из `bonus`
   (снаряжение: `equipped_weapon`). Этап — после 6.4/6.5, отдельно.
 
-- **MSolver и умения (при рефакторинге профилей).** `RandomMSolver` сейчас — только
-  `attack`/`skip`, умения (`stk`/`sprk`/`heal`) монстров-классов из лагеря не используются.
-  После рефакторинга (`rusher.py`/`msolver.py` — свои настройки в начале файла) —
-  `msolver` получит свои политики умений (сейчас — общая логика с `bot_combat_action`
-  не вводится, чтобы не плодить `profile`-параметры до рефакторинга).
-
-## Запуск
 
 ## Запуск
 
 ```bash
 # прогон N партий (seed для воспроизводимости)
-# --solver bot|human|nn --profile rusher
+# --profile rusher|cautious|balanced
 python simulator.py --games 1000 --seed 1
 
 # обозреватель прогона; кнопка «Новый…» — запуск simulator.py из интерфейса

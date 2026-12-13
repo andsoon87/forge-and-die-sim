@@ -16,7 +16,7 @@ UNLIM = config.MAX_COMBAT_STEPS
 # ============================================================
 # Уровень бойца = индекс в списке + 1. WARRIOR[0] — уровень 1, WARRIOR[6] — уровень 7.
 # Поля: xp_cost, hp, at, df, ability
-# ability — строка-описание (позже движок будет её обрабатывать)
+# ability — строка-описание
 
 WARRIOR = [
     {"xp_cost": 0,   "bonus": {"hp": 14, "at": 1, "df": 3}, "ability": [("stk",2,1,1)]},           # уровень 1
@@ -89,35 +89,35 @@ CAMP_CLASS = {5: "warrior", 6: "hunter", 7: "mage", 8: "priest"}
 MONSTERS = [
     # Пул 1: Слабые (этаж 1–2)
     [
-        {"name": "Гоблин-вор",       "bonus": {"at": 0, "df": 1, "hp": 5},                "xp": 2, "gd": 2, "ability": []},
-        {"name": "Гоблин-лучник",    "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3},     "xp": 2, "gd": 2, "ability": []},
-        {"name": "Орк-новичок",      "bonus": {"at": 1, "df": 1, "hp": 7},                "xp": 3, "gd": 3, "ability": []},
-        {"name": "Гоблин-шаман",     "bonus": {"at": 0, "df": 2, "hp": 6},                "xp": 3, "gd": 3, "ability": [("heal",2,1,UNLIM)]},
-        {"name": "Орк-разведчик",    "bonus": {"at": 2, "df": 1, "hp": 6},                "xp": 2, "gd": 2, "ability": [("flee",)]},
-        {"name": "Орк-дрессировщик", "bonus": {"at": 1, "df": 2, "hp": 4},                "xp": 1, "gd": 1, "ability": [("rat",)]},
+        {"name": "Гоблин-вор",       "bonus": {"at": 0, "df": 1, "hp": 5},                    "xp": 2, "gd": 2, "ability": []},
+        {"name": "Гоблин-лучник",    "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3},         "xp": 2, "gd": 2, "ability": []},
+        {"name": "Орк-новичок",      "bonus": {"at": 1, "df": 1, "hp": 7},                    "xp": 3, "gd": 3, "ability": []},
+        {"name": "Гоблин-шаман",     "bonus": {"at": 0, "df": 2, "hp": 6},                    "xp": 3, "gd": 3, "ability": [("heal",2,1,UNLIM)]},
+        {"name": "Орк-разведчик",    "bonus": {"at": 2, "df": 1, "hp": 6},                    "xp": 2, "gd": 2, "ability": [("flee",)]},
+        {"name": "Орк-дрессировщик", "bonus": {"at": 1, "df": 2, "hp": 4},                    "xp": 1, "gd": 1, "ability": [("rat",)]},
     ],
     # Пул 2: Средние (этаж 2–3)
     [
-        {"name": "Орк-ветеран",     "bonus": {"at": 2, "df": 3, "hp": 11},                      "xp": 4, "gd": 5,  "ability": []},
-        {"name": "Гоблин-берсерк",  "bonus": {"at": 4, "df": 1, "hp": 8, "x_att": 2, "dmg": 1}, "xp": 4, "gd": 4, "ability": []},
-        {"name": "Орк-шаман",       "bonus": {"at": 1, "df": 4, "hp": 10},                      "xp": 5, "gd": 5,  "ability": [("smm",1,2)]},
-        {"name": "Гоблин-ассасин",  "bonus": {"at": 3, "df": 2, "hp": 7},                       "xp": 4, "gd": 4,  "ability": [("ign_df",)]},
-        {"name": "Демон-имп",       "bonus": {"at": 3, "df": 3, "hp": 9},                       "xp": 5, "gd": 5,  "ability": [("sprk_imm",)]},
-        {"name": "Каменный голем",  "bonus": {"at": 1, "df": 5, "hp": 12},                      "xp": 6, "gd": 6,  "ability": [("fatk_imm",)]},
-        {"name": "Гоблин-король",   "bonus": {"at": 2, "df": 4, "hp": 10},                      "xp": 5, "gd": 6,  "ability": [("gb_atk", 1)]},
+        {"name": "Орк-ветеран",      "bonus": {"at": 2, "df": 3, "hp": 11},                      "xp": 4, "gd": 5,  "ability": []},
+        {"name": "Гоблин-берсерк",   "bonus": {"at": 4, "df": 1, "hp": 8, "x_att": 2, "dmg": 1}, "xp": 4, "gd": 4, "ability": []},
+        {"name": "Орк-шаман",        "bonus": {"at": 1, "df": 4, "hp": 10},                      "xp": 5, "gd": 5,  "ability": [("smm",1,2)]},
+        {"name": "Гоблин-ассасин",   "bonus": {"at": 3, "df": 2, "hp": 7},                       "xp": 4, "gd": 4,  "ability": [("ign_df",)]},
+        {"name": "Демон-имп",        "bonus": {"at": 3, "df": 3, "hp": 9},                       "xp": 5, "gd": 5,  "ability": [("sprk_imm",)]},
+        {"name": "Каменный голем",   "bonus": {"at": 1, "df": 5, "hp": 12},                      "xp": 6, "gd": 6,  "ability": [("fatk_imm",)]},
+        {"name": "Гоблин-король",    "bonus": {"at": 2, "df": 4, "hp": 10},                      "xp": 5, "gd": 6,  "ability": [("gb_atk", 1)]},
     ],
     # Пул 3: Сильные (этаж 3–4)
     [
-        {"name": "Демон-страж",     "bonus": {"at": 4, "df": 5, "hp": 15},                 "xp": 7, "gd": 9,  "ability": [("sprk_imm",)]},
-        {"name": "Орк-вожак клана", "bonus": {"at": 5, "df": 4, "hp": 16, "x_att": 2},     "xp": 7, "gd": 10, "ability": []},
-        {"name": "Демон-палач",     "bonus": {"at": 6, "df": 3, "hp": 14, "dmg": 2},       "xp": 8, "gd": 10, "ability": [("sprk_imm",)]},
-        {"name": "Демон-колдун",    "bonus": {"at": 4, "df": 6, "hp": 13},                 "xp": 8, "gd": 11, "ability": [("infr",), ("sprk_imm",)]},
-        {"name": "Гоблин-титан",    "bonus": {"at": 5, "df": 6, "hp": 18},                 "xp": 9, "gd": 12, "ability": []},
+        {"name": "Демон-страж",      "bonus": {"at": 4, "df": 5, "hp": 15},                     "xp": 7, "gd": 9,  "ability": [("sprk_imm",)]},
+        {"name": "Орк-вожак клана",  "bonus": {"at": 5, "df": 4, "hp": 16, "x_att": 2},         "xp": 7, "gd": 10, "ability": []},
+        {"name": "Демон-палач",      "bonus": {"at": 6, "df": 3, "hp": 14, "dmg": 2},           "xp": 8, "gd": 10, "ability": [("sprk_imm",)]},
+        {"name": "Демон-колдун",     "bonus": {"at": 4, "df": 6, "hp": 13},                     "xp": 8, "gd": 11, "ability": [("sprk", 3, 2, 2), ("sprk_imm",)]},
+        {"name": "Гоблин-титан",     "bonus": {"at": 5, "df": 6, "hp": 18},                     "xp": 9, "gd": 12, "ability": []},
     ],
     # Пул 4: Элитные (этаж 4)
     [
-        {"name": "Демон-лорд", "bonus": {"at": 7, "df": 6, "hp": 20, "x_att": 2}, "xp": 10, "gd": 15, "ability": [("sprk_imm",)]},
-        {"name": "Орк-бог",    "bonus": {"at": 9, "df": 8, "hp": 24, "x_att": 2}, "xp": 12, "gd": 18, "ability": []},
+        {"name": "Демон-лорд",     "bonus": {"at": 7, "df": 6, "hp": 20, "x_att": 2}, "xp": 10, "gd": 15, "ability": [("sprk_imm",)]},
+        {"name": "Орк-бог",        "bonus": {"at": 9, "df": 8, "hp": 24, "x_att": 2}, "xp": 12, "gd": 18, "ability": []},
     ],
 ]
 
@@ -348,14 +348,14 @@ ELIXIR_QUALITY_BY_FLOOR = {
 
 EQUIPMENT = [
     # --- обычные (U), §10.1 ---
-    {"code": "UW01", "name": "Ржавый меч",               "class": None,     "bonus": {"at": 1}, "price": 2},
-    {"code": "UW02", "name": "Короткий меч",             "class": None,     "bonus": {"at": 2}, "price": 4},
-    {"code": "US01", "name": "Кожаный доспех",           "class": None,     "bonus": {"df": 1}, "price": 3},
-    {"code": "US02", "name": "Кольчуга",                 "class": None,     "bonus": {"df": 2}, "price": 5},
-    {"code": "US03", "name": "Мантия ученика",           "class": "mage",   "bonus": {"df": 1}, "price": 2},
-    {"code": "UA01", "name": "Кольцо силы",              "class": None,     "bonus": {"hp": 2}, "price": 3},
-    {"code": "UA02", "name": "Амулет удачи",             "class": None,     "bonus": {},        "price": 0},           # пропало: +1 к сокровищам
-    {"code": "UA03", "name": "Святой символ",            "class": "priest", "bonus": {"df": 1}, "price": 2},
+    {"code": "UW01", "price": 2, "name": "Ржавый меч",           "class": None,     "bonus": {"at": 1}},
+    {"code": "UW02", "price": 4, "name": "Короткий меч",         "class": None,     "bonus": {"at": 2}},
+    {"code": "US01", "price": 3, "name": "Кожаный доспех",       "class": None,     "bonus": {"df": 1}},
+    {"code": "US02", "price": 5, "name": "Кольчуга",             "class": None,     "bonus": {"df": 2}},
+    {"code": "US03", "price": 2, "name": "Мантия ученика",       "class": "mage",   "bonus": {"df": 1}},
+    {"code": "UA01", "price": 3, "name": "Кольцо силы",          "class": None,     "bonus": {"hp": 2}},
+    {"code": "UA02", "price": 0, "name": "Амулет удачи",         "class": None,     "bonus": {}},           # пропало: +1 к сокровищам
+    {"code": "UA03", "price": 2, "name": "Святой символ",        "class": "priest", "bonus": {"df": 1}},
 
     # --- редкие (R), §10.2 ---
     {"code": "RW01", "name": "Боевой топор",             "class": None,     "bonus": {"at": 4, "df": -1},           "price": 5},
@@ -390,8 +390,8 @@ EQUIPMENT = [
     {"code": "LS02", "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}, "price": 7},  # пропало: -1 к получаемому урону от огня, была цена 10
     {"code": "LA01", "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}, "price": 5},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
     {"code": "LA02", "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}, "price": 10},
-    {"code": "LA03", "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "price": 4},     # пропало: +1 использование «Искры», была цена 10
-    {"code": "LA04", "name": "Символ веры",              "class": "priest", "bonus": {}, "price": 0},           # пропало: +1 использование «Молитвы»
+    {"code": "LA03", "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk", 0, 0, 1)], "price": 7},
+    {"code": "LA04", "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal", 0, 1, 0)], "price": 7},
 
     # --- эликсиры (E), §10.5 ---
     # Качество в code[0], слот E в code[1], номер типа в code[2:]:
@@ -415,7 +415,7 @@ EQUIPMENT = [
 # Формат записи: "id": {"name", "params": [...]}.
 # params -- имена параметров, которые ability передаёт кортежем
 # (id, *params).
-# id короткие: stk, std, sprk, aura, chut, mg_v, flee, heal, smm, infr,
+# id короткие: stk, std, sprk, aura, chut, mg_v, flee, heal, smm,
 # ign_df, sprk_imm, fatk_imm, gb_atk, b_hit, hp_x_n, atk_rnd, breath, rat.
 
 ABILITIES = {
@@ -428,7 +428,6 @@ ABILITIES = {
     "mg_v":     {"name": "Волшебное зрение",       "params": []},
     "flee":     {"name": "Сбегает при промахе",    "params": []},
     "smm":      {"name": "Призыв",                 "params": ["pool", "monster"]},
-    "infr":     {"name": "Инферно",                "params": []},
     "ign_df":   {"name": "Игнор защиты (первая атака)", "params": []},
     "sprk_imm": {"name": "Иммунитет к Искре",      "params": []},
     "fatk_imm": {"name": "Иммунитет к первой атаке", "params": []},

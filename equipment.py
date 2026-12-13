@@ -104,11 +104,30 @@ def recalc_stats(boiets: dict) -> None:
 
     if boiets["hp"] > max_hp:
         boiets["hp"] = max_hp
-    # способности -- из класса текущего уровня (как bonus)
-    if level_data["ability"]:
-        boiets["ability"] = list(level_data["ability"])
-    elif "ability" in boiets:
-        boiets["ability"] = []
+    # способности: класс + предметы (те же codes, что для bonus).
+    # Суммируем по id способности все источники; в boiets["ability"]
+    # попадают только id, у которых после суммирования все три
+    # параметра (x, r_uses, b_uses) > 0.
+    ability_sources = [level_data["ability"]]
+    for code in codes:
+        ability_sources.append(get_equipment(code).get("ability", []))
+    acc = {}
+    passthrough = []
+    for abl_list in ability_sources:
+        for ab in abl_list:
+            if len(ab) == 4:
+                ab_id, x, r, b = ab
+                if ab_id not in acc:
+                    acc[ab_id] = [0, 0, 0]
+                acc[ab_id][0] += x
+                acc[ab_id][1] += r
+                acc[ab_id][2] += b
+            else:
+                passthrough.append(ab)
+    boiets["ability"] = [
+        (ab_id, x, r, b) for ab_id, (x, r, b) in acc.items()
+        if x > 0 and r > 0 and b > 0
+    ] + passthrough
 # ============================================================
 # Выдача и возврат предметов (колоды по качеству)
 # ============================================================
@@ -148,11 +167,28 @@ def collect_trash(trash: list, equipment_decks: dict) -> None:
 def trim_inventories(party: list) -> tuple:
     """Обрезает inventory до 6 у всех в party (живых и трупов).
 
+    Перед обрезкой проверяет, что ни один не-эликсир не встречается
+    в inventory дважды (сумма inventory по всем бойцам party).
+    Эликсиры (slot "E") -- расходник, им повторяться можно.
+    Дубликат -- ValueError (ошибка состояния, а не правил).
+    
     Возвращает (events, trash): trash -- обрезанные предметы (для колод).
     Эликсиры, попавшие в trash, дальше выбросит collect_trash.
     """
     events = []
     trash = []
+    # проверка уникальности не-эликсиров в inventory (по всей party)
+    seen = {}
+    for b in party:
+        for code in b["inventory"]:
+            if is_elixir(code):
+                continue
+            if code in seen:
+                raise ValueError(
+                    f"trim_inventories: дубликат предмета {code!r} "
+                    f"(у {seen[code]} и у {b['class']})")
+            seen[code] = b["class"]    
+    # обрезка инвентарей
     for b in party:
         if len(b["inventory"]) > 6:
             dropped = b["inventory"][6:]

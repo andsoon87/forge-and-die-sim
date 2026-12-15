@@ -28,7 +28,11 @@ def opponent_name(source: dict) -> str:
         pool = source["pool"]
         monster = source["monster"]
         try:
-            name = data.MONSTERS[pool][monster]["name"]
+            src = data.MONSTERS[pool][monster]
+            name = src["name"]
+            race = src.get("race")
+            if race is not None:
+                name = f"{data.RACE_NAMES[race]}-{name}"
         except (IndexError, KeyError):
             name = "?"
         return f"{name} ({pool + 1}.{monster + 1})"
@@ -294,10 +298,17 @@ class CombatPlayerApp:
                     a_type = a.get("type")
                     if a_type == "attack":
                         target = self.action_target_name(a)
-                        suffix = "урон поглощен" if a.get("absorbed") else f"урон {a.get('damage', '?')}"
+                        if a.get("fatk_imm"):
+                            dmg_txt = "иммунитет к первой атаке"
+                        elif a.get("absorbed"):
+                            dmg_txt = "урон поглощён (стойкость)"
+                        else:
+                            dmg_txt = f"урон {a.get('damage', '?')}"
+                        suffix1 = ", игнор защиты" if a.get("ign_df") else ""
+                        suffix2 = f", +{a['gb_atk']} к атаке от короля" if a.get("gb_atk") else ""
                         lines.append(
                             f"{n}. {actor} атакует {target}: "
-                            f"d6={a.get('roll', '?')}, {suffix}"
+                            f"d6={a.get('roll', '?')}, {dmg_txt}{suffix1}{suffix2}"
                         )
                     elif a_type == "stk":
                         lines.append(

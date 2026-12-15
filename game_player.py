@@ -529,6 +529,13 @@ class GamePlayerApp:
                 elif kind == "gold":
                     cls = data.CLASS_NAMES.get(ev.get("class"), ev.get("class"))
                     lines.append(f"  золото ({cls}): {ev.get('before')} → {ev.get('after')}")
+                elif kind == "trim":
+                    cls = data.CLASS_NAMES.get(ev.get("class"), ev.get("class"))
+                    dropped = ev.get("dropped", [])
+                    names = ", ".join(
+                        f"({c}) {equipment_name(c)}" for c in dropped
+                    )
+                    lines.append(f"  инвентарь переполнен ({cls}), выброшено: {names}")
                 else:
                     lines.append(f"  {ev}")
             lines.append("")
@@ -667,7 +674,11 @@ class GamePlayerApp:
                         pool = m["pool"]
                         monster = m["monster"]
                         try:
-                            name = data.MONSTERS[pool][monster]["name"]
+                            src = data.MONSTERS[pool][monster]
+                            name = src["name"]
+                            race = src.get("race")
+                            if race is not None:
+                                name = f"{data.RACE_NAMES[race]}-{name}"
                         except (IndexError, KeyError):
                             name = "?"
                         names.append(f"({pool + 1}.{monster + 1}) {name}")

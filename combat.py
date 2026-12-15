@@ -82,23 +82,36 @@ def _execute_action(action: dict, actor: tuple,
                     raise ValueError(f"target {target_j} вне monsters")
                 target = monsters[target_j]
                 roll = roll_d6()
-                hit = roll + actor_obj["at"] - target["df"]
+                # ign_df: первая атака носителя за бой игнорирует DF цели
+                ign_df = actor_obj.get("passive_ab", {}).pop("ign_df", None) is not None
+                def_df = 0 if ign_df else target["df"]
+                hit = roll + actor_obj["at"] - def_df
                 absorbed = False
+                fatk_imm_used = False
                 dmg = 0
                 if hit > 0:
-                    # проверка на поглощение урона
                     st = target.get("abilities", {}).get("stk")
-                    if st is not None and st.stock > 0:
+                    # fatk_imm: первая атака по носителю за бой игнорируется                    
+                    if target.get("passive_ab", {}).pop("fatk_imm", None) is not None:
+                        absorbed = True
+                        fatk_imm_used = True
+                    # stk: проверка на поглощение урона
+                    elif st is not None and st.stock > 0:
                         st.stock -= 1
                         absorbed = True
                     else:
                         dmg = max(0, hit + actor_obj.get("dmg", 0))                
                 target["hp"] = max(0, target["hp"] - dmg)
-                results.append({
+                res = {
                     "type": "attack", "actor": "b", "actor_index": idx,
                     "target": "m", "target_index": target_j, "roll": roll,
                     "damage": dmg, "absorbed": absorbed,
-                })
+                }
+                if ign_df:
+                    res["ign_df"] = True
+                if fatk_imm_used:
+                    res["fatk_imm"] = True
+                results.append(res)
         else:
             actor_obj = monsters[idx]
             if len(targets) != actor_obj.get("x_att", 1):
@@ -110,23 +123,49 @@ def _execute_action(action: dict, actor: tuple,
                     raise ValueError(f"target {target_idx} вне party")
                 target = party[target_idx]
                 roll = roll_d6()
-                hit = roll + actor_obj["at"] - target["df"]
+                # ign_df: первая атака носителя за бой игнорирует DF цели
+                ign_df = actor_obj.get("passive_ab", {}).pop("ign_df", None) is not None
+                def_df = 0 if ign_df else target["df"]
+                atk_at = actor_obj["at"]
+                # gb_atk: +value к атаке гоблина, пока в бою есть живой носитель gb_atk
+                atk_gb =0
+                if actor_obj.get("race") == "gbl":
+                    for other in monsters:
+                        if other["hp"] <= 0:
+                            continue
+                        gb = other.get("passive_ab", {}).get("gb_atk")
+                        if gb is not None:
+                            atk_gb += gb[0]
+                            break
+                hit = roll + atk_at + atk_gb - def_df
                 absorbed = False
+                fatk_imm_used = False
                 dmg = 0
                 if hit > 0:
-                    # проверка на поглощение урона
                     st = target.get("abilities", {}).get("stk")
+                    # fatk_imm: первая атака по носителю за бой игнорируется
+                    if target.get("passive_ab", {}).pop("fatk_imm", None) is not None:
+                        absorbed = True
+                        fatk_imm_used = True
+                    # stk: проверка на поглощение урона                    
                     if st is not None and st.stock > 0:
                         st.stock -= 1
                         absorbed = True
                     else:
                         dmg = max(0, hit + actor_obj.get("dmg", 0))
                 target["hp"] = max(0, target["hp"] - dmg)
-                results.append({
+                res = {
                     "type": "attack", "actor": "m", "actor_index": idx,
                     "target": "b", "target_index": target_idx, "roll": roll,
                     "damage": dmg, "absorbed": absorbed,
-                })
+                }
+                if ign_df:
+                    res["ign_df"] = True
+                if fatk_imm_used:
+                    res["fatk_imm"] = True
+                if atk_gb > 0:
+                    res["gb_atk"] = atk_gb
+                results.append(res)
         return results
     # применить умение стойкость
     elif action_kind == "stk":

@@ -89,38 +89,43 @@ CAMP_CLASS = {5: "warrior", 6: "hunter", 7: "mage", 8: "priest"}
 MONSTERS = [
     # Пул 1: Слабые (этаж 1–2)
     [
-        {"name": "Гоблин-вор",       "bonus": {"at": 0, "df": 1, "hp": 5},                    "xp": 2, "gd": 2, "ability": []},
-        {"name": "Гоблин-лучник",    "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3},         "xp": 2, "gd": 2, "ability": []},
-        {"name": "Орк-новичок",      "bonus": {"at": 1, "df": 1, "hp": 7},                    "xp": 3, "gd": 3, "ability": []},
-        {"name": "Гоблин-шаман",     "bonus": {"at": 0, "df": 2, "hp": 6},                    "xp": 3, "gd": 3, "ability": [("heal",2,1,UNLIM)]},
-        {"name": "Орк-разведчик",    "bonus": {"at": 2, "df": 1, "hp": 6},                    "xp": 2, "gd": 2, "ability": [("flee",)]},
-        {"name": "Орк-дрессировщик", "bonus": {"at": 1, "df": 2, "hp": 4},                    "xp": 1, "gd": 1, "ability": [("rat",)]},
+        {"name": "Вор",           "race":"gbl", "xp": 2, "gd": 2, "bonus": {"at": 0, "df": 1, "hp": 5},                      "ability": []},
+        {"name": "Лучник",        "race":"gbl", "xp": 2, "gd": 2, "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3},           "ability": []},
+        {"name": "Новичок",       "race":"orc", "xp": 3, "gd": 3, "bonus": {"at": 1, "df": 1, "hp": 7},                      "ability": []},
+        {"name": "Шаман",         "race":"gbl", "xp": 3, "gd": 3, "bonus": {"at": 0, "df": 2, "hp": 6},                      "ability": [("heal",2,1,UNLIM)]},
+        {"name": "Разведчик",     "race":"orc", "xp": 2, "gd": 2, "bonus": {"at": 2, "df": 1, "hp": 6},                      "ability": [("flee",)]},
+        {"name": "Дрессировщик",  "race":"orc", "xp": 1, "gd": 1, "bonus": {"at": 1, "df": 2, "hp": 4},                      "ability": [("rat",)]},
     ],
     # Пул 2: Средние (этаж 2–3)
     [
-        {"name": "Орк-ветеран",      "bonus": {"at": 2, "df": 3, "hp": 11},                      "xp": 4, "gd": 5,  "ability": []},
-        {"name": "Гоблин-берсерк",   "bonus": {"at": 4, "df": 1, "hp": 8, "x_att": 2, "dmg": 1}, "xp": 4, "gd": 4, "ability": []},
-        {"name": "Орк-шаман",        "bonus": {"at": 1, "df": 4, "hp": 10},                      "xp": 5, "gd": 5,  "ability": [("smm",1,2)]},
-        {"name": "Гоблин-ассасин",   "bonus": {"at": 3, "df": 2, "hp": 7},                       "xp": 4, "gd": 4,  "ability": [("ign_df",)]},
-        {"name": "Демон-имп",        "bonus": {"at": 3, "df": 3, "hp": 9},                       "xp": 5, "gd": 5,  "ability": [("sprk_imm",)]},
-        {"name": "Каменный голем",   "bonus": {"at": 1, "df": 5, "hp": 12},                      "xp": 6, "gd": 6,  "ability": [("fatk_imm",)]},
-        {"name": "Гоблин-король",    "bonus": {"at": 2, "df": 4, "hp": 10},                      "xp": 5, "gd": 6,  "ability": [("gb_atk", 1)]},
+        {"name": "Ветеран",       "race":"orc", "xp": 4, "gd": 5, "bonus": {"at": 2, "df": 3, "hp": 11},                     "ability": []},
+        {"name": "Берсерк",       "race":"gbl", "xp": 4, "gd": 4, "bonus": {"at": 4, "df": 1, "hp": 8, "x_att": 2, "dmg": 1},"ability": []},
+        {"name": "Шаман",         "race":"orc", "xp": 5, "gd": 5, "bonus": {"at": 1, "df": 4, "hp": 10},                     "ability": [("smm",1,2)]},
+        {"name": "Ассасин",       "race":"gbl", "xp": 4, "gd": 4, "bonus": {"at": 3, "df": 2, "hp": 7},                      "ability": [("ign_df",)]},
+        {"name": "Имп",           "race":"dmn", "xp": 5, "gd": 5, "bonus": {"at": 3, "df": 3, "hp": 9},                      "ability": [("sprk_imm",)]},
+        {"name": "Каменный голем","race":None,  "xp": 6, "gd": 6, "bonus": {"at": 1, "df": 5, "hp": 12},                     "ability": [("fatk_imm",)]},
+        {"name": "Король",        "race":"gbl", "xp": 5, "gd": 6, "bonus": {"at": 1, "df": 4, "hp": 10},                     "ability": [("gb_atk", 1)]},
     ],
     # Пул 3: Сильные (этаж 3–4)
     [
-        {"name": "Демон-страж",      "bonus": {"at": 4, "df": 5, "hp": 15},                     "xp": 7, "gd": 9,  "ability": [("sprk_imm",)]},
-        {"name": "Орк-вожак клана",  "bonus": {"at": 5, "df": 4, "hp": 16, "x_att": 2},         "xp": 7, "gd": 10, "ability": []},
-        {"name": "Демон-палач",      "bonus": {"at": 6, "df": 3, "hp": 14, "dmg": 2},           "xp": 8, "gd": 10, "ability": [("sprk_imm",)]},
-        {"name": "Демон-колдун",     "bonus": {"at": 4, "df": 6, "hp": 13},                     "xp": 8, "gd": 11, "ability": [("sprk", 3, 2, 2), ("sprk_imm",)]},
-        {"name": "Гоблин-титан",     "bonus": {"at": 5, "df": 6, "hp": 18},                     "xp": 9, "gd": 12, "ability": []},
+        {"name": "Страж",         "race":"dmn", "xp": 7, "gd": 9,  "bonus": {"at": 4, "df": 5, "hp": 15},                    "ability": [("sprk_imm",)]},
+        {"name": "Вожак клана",   "race":"orc", "xp": 7, "gd": 10, "bonus": {"at": 5, "df": 4, "hp": 16, "x_att": 2},        "ability": []},
+        {"name": "Палач",         "race":"dmn", "xp": 8, "gd": 10, "bonus": {"at": 6, "df": 3, "hp": 14, "dmg": 2},          "ability": [("sprk_imm",)]},
+        {"name": "Колдун",        "race":"dmn", "xp": 8, "gd": 11, "bonus": {"at": 4, "df": 6, "hp": 13},                    "ability": [("sprk", 3, 2, 2), ("sprk_imm",)]},
+        {"name": "Титан",         "race":"gbl", "xp": 9, "gd": 12, "bonus": {"at": 5, "df": 6, "hp": 18},                    "ability": []},
     ],
     # Пул 4: Элитные (этаж 4)
     [
-        {"name": "Демон-лорд",     "bonus": {"at": 7, "df": 6, "hp": 20, "x_att": 2}, "xp": 10, "gd": 15, "ability": [("sprk_imm",)]},
-        {"name": "Орк-бог",        "bonus": {"at": 9, "df": 8, "hp": 24, "x_att": 2}, "xp": 12, "gd": 18, "ability": []},
+        {"name": "Лорд",          "race":"dmn", "xp": 10, "gd": 15, "bonus": {"at": 7, "df": 6, "hp": 20, "x_att": 2},        "ability": [("sprk_imm",)]},
+        {"name": "Бог",           "race":"orc", "xp": 12, "gd": 18, "bonus": {"at": 9, "df": 8, "hp": 24, "x_att": 2},        "ability": []},
     ],
 ]
 
+RACE_NAMES = {
+    "orc": "Орк",
+    "dmn": "Демон",
+    "gbl": "Гоблин",
+}
 # ============================================================
 # Формула колоды монстров по этажам
 # ============================================================
@@ -348,50 +353,50 @@ ELIXIR_QUALITY_BY_FLOOR = {
 
 EQUIPMENT = [
     # --- обычные (U), §10.1 ---
-    {"code": "UW01", "price": 2, "name": "Ржавый меч",           "class": None,     "bonus": {"at": 1}},
-    {"code": "UW02", "price": 4, "name": "Короткий меч",         "class": None,     "bonus": {"at": 2}},
-    {"code": "US01", "price": 3, "name": "Кожаный доспех",       "class": None,     "bonus": {"df": 1}},
-    {"code": "US02", "price": 5, "name": "Кольчуга",             "class": None,     "bonus": {"df": 2}},
-    {"code": "US03", "price": 2, "name": "Мантия ученика",       "class": "mage",   "bonus": {"df": 1}},
-    {"code": "UA01", "price": 3, "name": "Кольцо силы",          "class": None,     "bonus": {"hp": 2}},
-    {"code": "UA02", "price": 0, "name": "Амулет удачи",         "class": None,     "bonus": {}},           # пропало: +1 к сокровищам
-    {"code": "UA03", "price": 2, "name": "Святой символ",        "class": "priest", "bonus": {"df": 1}},
+    {"code": "UW01", "price":  2, "name": "Ржавый меч",           "class": None,     "bonus": {"at": 1}},
+    {"code": "UW02", "price":  4, "name": "Короткий меч",         "class": None,     "bonus": {"at": 2}},
+    {"code": "US01", "price":  3, "name": "Кожаный доспех",       "class": None,     "bonus": {"df": 1}},
+    {"code": "US02", "price":  5, "name": "Кольчуга",             "class": None,     "bonus": {"df": 2}},
+    {"code": "US03", "price":  2, "name": "Мантия ученика",       "class": "mage",   "bonus": {"df": 1}},
+    {"code": "UA01", "price":  3, "name": "Кольцо силы",          "class": None,     "bonus": {"hp": 2}},
+    {"code": "UA02", "price":  0, "name": "Амулет удачи",         "class": None,     "bonus": {}},           # пропало: +1 к сокровищам
+    {"code": "UA03", "price":  2, "name": "Святой символ",        "class": "priest", "bonus": {"df": 1}},
 
     # --- редкие (R), §10.2 ---
-    {"code": "RW01", "name": "Боевой топор",             "class": None,     "bonus": {"at": 4, "df": -1},           "price": 5},
-    {"code": "RW02", "name": "Копьё",                    "class": None,     "bonus": {"at": 1, "init": 1},          "price": 4},
-    {"code": "RW03", "name": "Меч героя",                "class": "warrior","bonus": {"at": 5},                     "price": 8},
-    {"code": "RW04", "name": "Составной лук",            "class": "hunter", "bonus": {"at": 4}, "price": 5},     # пропало: +1 к сокровищам, была цена 7
-    {"code": "RS01", "name": "Щит",                      "class": None,     "bonus": {"df": 1, "hp": 1},            "price": 4},
-    {"code": "RS02", "name": "Тяжёлый доспех",           "class": None,     "bonus": {"df": 3, "init": -1},         "price": 7},
-    {"code": "RS03", "name": "Башенный щит",             "class": "warrior","bonus": {"df": 2, "hp": 2},            "price": 7},
-    {"code": "RS04", "name": "Плащ следопыта",           "class": "hunter", "bonus": {"df": 1, "hp": 1, "init": 1}, "price": 6},
-    {"code": "RS05", "name": "Святая броня",             "class": "priest", "bonus": {"df": 1, "hp": 1},            "price": 6},
-    {"code": "RA01", "name": "Сапоги скорости",          "class": None,     "bonus": {"init": 1},                   "price": 4},
-    {"code": "RA02", "name": "Сумка алхимика",           "class": None,     "bonus": {}, "price": 0},           # пропало: +1 к событиям
+    {"code": "RW01", "price":  5, "name": "Боевой топор",         "class": None,     "bonus": {"at": 4, "df": -1}},
+    {"code": "RW02", "price":  4, "name": "Копьё",                "class": None,     "bonus": {"at": 1, "init": 1}},
+    {"code": "RW03", "price":  8, "name": "Меч героя",            "class": "warrior","bonus": {"at": 5}},
+    {"code": "RW04", "price":  5, "name": "Составной лук",        "class": "hunter", "bonus": {"at": 4}},     # пропало: +1 к сокровищам, была цена 7
+    {"code": "RS01", "price":  4, "name": "Щит",                  "class": None,     "bonus": {"df": 1, "hp": 1}},
+    {"code": "RS02", "price":  7, "name": "Тяжёлый доспех",       "class": None,     "bonus": {"df": 3, "init": -1}},
+    {"code": "RS03", "price":  7, "name": "Башенный щит",         "class": "warrior","bonus": {"df": 2, "hp": 2}},
+    {"code": "RS04", "price":  6, "name": "Плащ следопыта",       "class": "hunter", "bonus": {"df": 1, "hp": 1, "init": 1}},
+    {"code": "RS05", "price":  6, "name": "Святая броня",         "class": "priest", "bonus": {"df": 1, "hp": 1}},
+    {"code": "RA01", "price":  4, "name": "Сапоги скорости",      "class": None,     "bonus": {"init": 1}},
+    {"code": "RA02", "price":  0, "name": "Сумка алхимика",       "class": None,     "bonus": {}},           # пропало: +1 к событиям
 
     # --- волшебные (V), §10.3 ---
-    {"code": "VW01", "name": "Длинный лук",              "class": None,     "bonus": {"at": 1}, "price": 2},     # пропало: +1 к сокровищам, была цена 5
-    {"code": "VW02", "name": "Кинжал",                   "class": None,     "bonus": {"at": 1}, "price": 2},     # пропало: первая атака игнорирует защиту, была цена 6
-    {"code": "VW03", "name": "Посох пламени",            "class": "mage",   "bonus": {"at": 5}, "price": 8},
-    {"code": "VW04", "name": "Булава света",             "class": "priest", "bonus": {"at": 6, "hp": 4}, "price": 8},
-    {"code": "VS01", "name": "Плащ странника",           "class": None,     "bonus": {"df": 1}, "price": 3},     # пропало: +1 к событиям, была цена 4
-    {"code": "VS02", "name": "Шлем",                     "class": None,     "bonus": {"df": 1}, "price": 3},     # пропало: иммунитет к первой атаке (раз за бой), была цена 5
-    {"code": "VS03", "name": "Пояс силы",                "class": "warrior","bonus": {"at": 1, "hp": 1}, "price": 5},
-    {"code": "VS04", "name": "Мантия архимага",          "class": "mage",   "bonus": {"df": 3, "hp": 2}, "price": 6},
-    {"code": "VA01", "name": "Талисман защиты",          "class": None,     "bonus": {"df": 1}, "price": 3},
-    {"code": "VA02", "name": "Медальон удачи",           "class": None,     "bonus": {}, "price": 0},           # пропало: +1 к сокровищам, +1 к событиям
-    {"code": "VA03", "name": "Глаз ястреба",             "class": "hunter", "bonus": {"at": 3}, "price": 4},     # пропало: +1 к сокровищам, была цена 6
+    {"code": "VW01", "price":  2, "name": "Длинный лук",              "class": None,     "bonus": {"at": 1}},     # пропало: +1 к сокровищам, была цена 5
+    {"code": "VW02", "price":  6, "name": "Кинжал",                   "class": None,     "bonus": {"at": 1}, "ability": [("ign_df",)]},
+    {"code": "VW03", "price":  8, "name": "Посох пламени",            "class": "mage",   "bonus": {"at": 5}},
+    {"code": "VW04", "price":  8, "name": "Булава света",             "class": "priest", "bonus": {"at": 6, "hp": 4}},
+    {"code": "VS01", "price":  3, "name": "Плащ странника",           "class": None,     "bonus": {"df": 1}},     # пропало: +1 к событиям, была цена 4
+    {"code": "VS02", "price":  5, "name": "Шлем",                     "class": None,     "bonus": {"df": 1}, "ability": [("fatk_imm",)]},
+    {"code": "VS03", "price":  5, "name": "Пояс силы",                "class": "warrior","bonus": {"at": 1, "hp": 1}},
+    {"code": "VS04", "price":  6, "name": "Мантия архимага",          "class": "mage",   "bonus": {"df": 3, "hp": 2}},
+    {"code": "VA01", "price":  3, "name": "Талисман защиты",          "class": None,     "bonus": {"df": 1}},
+    {"code": "VA02", "price":  0, "name": "Медальон удачи",           "class": None,     "bonus": {}},           # пропало: +1 к сокровищам, +1 к событиям
+    {"code": "VA03", "price":  4, "name": "Глаз ястреба",             "class": "hunter", "bonus": {"at": 3}},     # пропало: +1 к сокровищам, была цена 6
 
     # --- легендарные (L), §10.4 ---
-    {"code": "LW01", "name": "Клинок зари",              "class": None,     "bonus": {"at": 6, "df": 1}, "price": 8},  # пропало: первая атака в бою игнорирует защиту, была цена 10
-    {"code": "LW02", "name": "Молот грома",              "class": None,     "bonus": {"at": 7, "df": -1, "dmg": 2}, "price": 10},
-    {"code": "LS01", "name": "Броня предков",            "class": None,     "bonus": {"df": 4, "hp": 3}, "price": 8},  # пропало: иммунитет к первой атаке (раз за бой), была цена 10
-    {"code": "LS02", "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}, "price": 7},  # пропало: -1 к получаемому урону от огня, была цена 10
-    {"code": "LA01", "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}, "price": 5},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
-    {"code": "LA02", "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}, "price": 10},
-    {"code": "LA03", "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk", 0, 0, 1)], "price": 7},
-    {"code": "LA04", "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal", 0, 1, 0)], "price": 7},
+    {"code": "LW01", "price":  8, "name": "Клинок зари",              "class": None,     "bonus": {"at": 6, "df": 1}},  # пропало: первая атака в бою игнорирует защиту, была цена 10
+    {"code": "LW02", "price": 10, "name": "Молот грома",              "class": None,     "bonus": {"at": 7, "df": -1, "dmg": 2}},
+    {"code": "LS01", "price": 10, "name": "Броня предков",            "class": None,     "bonus": {"df": 4, "hp": 3}, "ability": [("fatk_imm",)]},
+    {"code": "LS02", "price":  7, "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}},  # пропало: -1 к получаемому урону от огня, была цена 10
+    {"code": "LA01", "price":  5, "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
+    {"code": "LA02", "price": 10, "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}},
+    {"code": "LA03", "price":  7, "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk", 0, 0, 1)]},
+    {"code": "LA04", "price":  7, "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal", 0, 1, 0)]},
 
     # --- эликсиры (E), §10.5 ---
     # Качество в code[0], слот E в code[1], номер типа в code[2:]:

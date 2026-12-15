@@ -37,6 +37,7 @@
 ### Состав модулей
 
 **`config.py`** — константы проекта.
+
 - `PROJECT_VERSION` — версия проекта.
 - `LOGS_DIR` — папка логов.
 - `DEFAULT_GAMES` / `DEFAULT_PROFILE` / `DEFAULT_CLASS` — значения по умолчанию.
@@ -44,10 +45,12 @@
 - `MAX_POINTS` — лимит точек графика.
 
 **`data.py`** — игровые данные (только читается).
+
 - `CLASSES` — таблицы классов по уровням.
 - `STARTING_EQUIPMENT` — стартовые предметы.
 - `CAMP_CLASS` — классы обитателей лагерей.
 - `MONSTERS` / `MONSTER_POOLS_BY_FLOOR` — монстры и пулы по этажам.
+- `RACE_NAMES` — названия рас (`gbl`/`orc`/`dmn`) для плееров.
 - `SPECIAL_MONSTERS` — боссы (Minotaur Guard, Дракон).
 - `MIMICS` — мимики сокровищниц.
 - `TILES` — 61 тайл.
@@ -59,6 +62,7 @@
 - `EVENTS` — 20 карт событий.
 
 **`simulator.py`** — движок партии.
+
 - Утилиты:
   - `roll_d6` — бросок кубика.
   - `snapshot_boiets` — снимок бойца для лога.
@@ -78,10 +82,10 @@
   - `_apply_drink` — исполнение напитков.
   - `free_phase` — последовательность начала хода.
 - Монстры:
-  - `draw_monsters` — монстры по формуле тайла.
+  - `draw_monsters` — монстры по формуле тайла  (копирует `ability`).
   - `build_camp_monsters` — обитатель лагеря.
-  - `build_event_monsters` — монстры из события.
-  - `build_mimic` — мимик.
+  - `build_event_monsters` — монстры из события  (копирует `ability`).
+  - `build_mimic` — мимик  (копирует `ability`).
   - `make_fighter_copy` — боевая копия с эффектами.
 - Тайлы:
   - `_roll_camp` — броски найма.
@@ -101,12 +105,14 @@
   - `main` — точка входа.
 
 **`combat.py`** — бой.
+
 - `AbilityState` — состояние способности (лимиты, `stock`).
 - `roll_d6` — дубль, чтобы не было цикла.
-- `_execute_action` — исполнение решения решателя.
+- `_execute_action` — исполнение решения решателя; `ign_df`/`fatk_imm`/`gb_atk` (пассивные), метки в `attack`.
 - `run_combat` — раунды, инициатива, награда.
 
 **`equipment.py`** — снаряжение и эликсиры.
+
 - `get_equipment` / `get_quality` / `get_slot` / `is_elixir` — доступ по коду.
 - `recalc_stats` — пересчёт характеристик (bonus + ability из класса и предметов).
 - `grant_item` — выдача предмета.
@@ -116,28 +122,34 @@
 - `resolve_trade` — сделки торговца.
 
 **`solvers.py`** — шаблон решателя.
+
 - `PROFILE_NAMES` — белый список профилей.
 - `Solver` — интерфейс (`move`/`decide`/`distribute`/`trade`/`drink`/`combat_action`).
 - `make_solver(profile)` — фабрика профиля.
 
 **`rusher.py`** (и копии `cautious.py` / `balanced.py`) — профиль бота.
+
 - `STK_HP_PCT` / `HEAL_HP_PCT` — пороги стойкости и лечения.
 - `Profile(Solver)` — обёртка над `bot_*`.
-- `bot_move` / `bot_decide` / `bot_distribute` / `bot_trade` / `bot_drink` / `bot_combat_action` — решения профиля.
+- `bot_move` / `bot_decide` / `bot_distribute` / `bot_trade` / `bot_drink` / `bot_combat_action` — решения 
+  профиля.
 - `_item_value` / `_fits_class` / `_heal_amount` / `_available_elixirs` — хелперы.
 
 **`msolver.py`** — решатель за противников.
+
 - `STK_HP_PCT` / `HEAL_HP_PCT` — пороги (независимы от профилей).
 - `MSolver` — атака + умения `stk`/`sprk`/`heal`.
 - `make_msolver()` — фабрика.
 
 **`run_player.py`** — обозреватель прогона.
+
 - `RunPlayerApp` — таблица, сводка, графики, TSV.
 - `NewRunDialog` — диалог «Новый прогон».
 - `load_run` / `compute_stats` — загрузка и статистика.
 - `load_settings` / `save_settings` — настройки.
 
 **`game_player.py`** — плеер одной партии.
+
 - `GamePlayerApp` — карта, шаги, свойства, график.
 - `compute_series` — метрики по шагам.
 - `open_boiets_details` — диалог деталей бойцов.
@@ -145,6 +157,7 @@
 - `load_settings` / `save_settings` — настройки.
 
 **`combat_player.py`** — плеер одного боя.
+
 - `CombatPlayerApp` — бойцы, раунды, противники, действия.
 - `opponent_name` / `opponent_stats` / `result_name` / `combat_title` — имена и статы.
 
@@ -207,13 +220,13 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 `data.py` стоит `price: 0` — это осознанно, чтобы бот их не продавал; цены из §10 вернутся вместе с 
 реализацией свойств. Цены эликсиров (2/6/13/40/6) — актуальны.
 
-**Бонусы и способности (6.0-6.7).** У классов, монстров и предметов — единый формат: `bonus` (числовые 
+**Бонусы и способности (6.0-6.8).** У классов, монстров и предметов — единый формат: `bonus` (числовые 
 модификаторы: `hp`, `at`, `df`, `init`, …) и `ability` (список кортежей `(id, *params)` — то, что даёт выбор 
-действия). Способности описаны в `data.ABILITIES` (`{"name", "params"}`). `recalc_stats` собирает `ability` из класса
-(`data.CLASSES[level-1]`) и предметов (экипированные W/S + все аксессуары): 4-параметрические (`stk`/`sprk`/
-`heal`) суммируются по `id` (в `boiets["ability"]` попадают только те, у кого после суммирования все три
-параметра > 0), остальные (`std`/`aura`/`chut`/`mg_v`/...) переносятся как есть. Level-up обновляет `ability`
-автоматически.
+действия). Способности описаны в `data.ABILITIES` (`{"name", "params"}`). `recalc_stats` собирает `ability` из 
+класса (`data.CLASSES[level-1]`) и предметов (экипированные W/S + все аксессуары) в плоский список: записи с
+одинаковым `id` объединяются (числа после `id` суммируются; разная длина кортежей — `ValueError`); записи,
+где хотя бы одно число == 0, отбрасываются (пассивные без чисел — `("ign_df",)` и т.п. — проходят). Level-up
+обновляет `ability` автоматически.
 
 Бонусы в бою: урон = `hit + dmg` при попадании (при промахе `dmg` не идёт); `x_att` — X отдельных атак
 за раунд, каждая со своим броском и выбором цели; `gpc` — сумма по живым бойцам, прибавляется к золоту за
@@ -237,8 +250,12 @@ monster}` / `{type, class, level}`, `action` как int). Имена восст�
 есть раненый (`hp < heal_hp_pct * max_hp`), цели — взвешенно по недостатку HP.
 
 Пассивные способности (`ign_df`, `sprk_imm`, `fatk_imm`, `gb_atk`, `hp_x_n`) — в `actor["passive_ab"]` 
-(dict, при старте боя). В `action` поле `"target": "b"|"m"` — сторона цели (плеер не гадает по `type`).
-Остальные умения — 6.6+
+(dict, при старте боя). `ign_df` (первая атака носителя за бой игнорирует DF цели) и `fatk_imm` (первая
+атака по носителю за бой игнорируется) — одноразовые: удаляются из `passive_ab` после срабатывания.
+`gb_atk` — динамически: +value к атаке монстра-гоблина (`race == "gbl"`), пока в бою есть живой носитель
+`gb_atk`. В `action` поле `"target": "b"|"m"` — сторона цели (плеер не гадает по `type`). Метки
+сработавших пассивных (`ign_df`/`fatk_imm`/`gb_atk`) попадают в запись `attack` только при срабатывании.
+Остальные умения — 6.9+
 
 `run_combat` получает боевые копии (`make_fighter_copy`), оригиналы `party` не мутируются; возвращает 
 `(combat_log, changes)` с дельтами `hp_delta`/`xp_delta`/`gold_delta`, `play_one_game` применяет их к `party`.
@@ -305,6 +322,10 @@ buy «про запас» (до свободных слотов после sell,
 **TSV** — таб, `utf-8-sig`; галочки управляют и графиком, и TSV.
 ## TODO (архитектура, будущее)
 
+- **6.9+** — остальные умения/свойства: `smm` (Призыв), `rat` (Гигантская крыса), `flee` (сбегает при 
+  промахе), `hp_x_n` (HP × число бойцов, механика), `atk_rnd` (атака по случайному), `breath` (Пламенное 
+  дыхание), внебоевые (`chut`/`mg_v`/`std`/`aura`), события-заглушки (§4/§7/§11), «+X к сокровищам/событиям».
+
 - **Ближний/дальний бой (`ranged`).** Бонус `bonus["ranged"]: true` у участников
   (монстров — у нескольких; бойцов — у оружия: луки, посохи). Обычная атака:
   участник **без** `ranged` может бить только **ближних** (`ranged=false`), и только
@@ -330,4 +351,4 @@ python run_player.py
 # плеер партии / боя — обычно из run_player / game_player
 python game_player.py <log_path>
 python combat_player.py <log_path> <step_index>
-
+```

@@ -105,29 +105,38 @@ def recalc_stats(boiets: dict) -> None:
     if boiets["hp"] > max_hp:
         boiets["hp"] = max_hp
     # способности: класс + предметы (те же codes, что для bonus).
-    # Суммируем по id способности все источники; в boiets["ability"]
-    # попадают только id, у которых после суммирования все три
-    # параметра (x, r_uses, b_uses) > 0.
-    ability_sources = [level_data["ability"]]
+    # (а) ability_sources -- плоский список кортежей из всех источников;
+    # (б) объединение по ab_id -- числа после ab_id суммируются;
+    #     длины кортежей с одинаковым ab_id должны совпадать (иначе ValueError);
+    # (в) в boiets["ability"] добвляются записи из abl_list, кроме тех,
+    #     где хотя бы одно число == 0;
+    # --- a ---
+    ability_sources = list(level_data["ability"])
     for code in codes:
-        ability_sources.append(get_equipment(code).get("ability", []))
-    acc = {}
-    passthrough = []
-    for abl_list in ability_sources:
-        for ab in abl_list:
-            if len(ab) == 4:
-                ab_id, x, r, b = ab
-                if ab_id not in acc:
-                    acc[ab_id] = [0, 0, 0]
-                acc[ab_id][0] += x
-                acc[ab_id][1] += r
-                acc[ab_id][2] += b
-            else:
-                passthrough.append(ab)
+        ability_sources.extend(get_equipment(code).get("ability", []))
+    # --- б ---
+    abl_list = []          # [(ab_id, [n1, n2, ...]), ...] в порядке появления
+    index = {}             # ab_id -> позиция в abl_list
+    for ab in ability_sources:
+        ab_id = ab[0]
+        nums = ab[1:]
+        if ab_id not in index:
+            index[ab_id] = len(abl_list)
+            abl_list.append((ab_id, list(nums)))
+        else:
+            pos = index[ab_id]
+            existing = abl_list[pos][1]
+            if len(existing) != len(nums):
+                raise ValueError(
+                    f"recalc_stats: разная длина параметров у {ab_id!r}: "
+                    f"{len(existing)} и {len(nums)}")
+            for i, n in enumerate(nums):
+                existing[i] += n
+    # --- в ---
     boiets["ability"] = [
-        (ab_id, x, r, b) for ab_id, (x, r, b) in acc.items()
-        if x > 0 and r > 0 and b > 0
-    ] + passthrough
+        (ab_id, *nums) for ab_id, nums in abl_list
+        if all(n > 0 for n in nums)
+    ]
 # ============================================================
 # Выдача и возврат предметов (колоды по качеству)
 # ============================================================

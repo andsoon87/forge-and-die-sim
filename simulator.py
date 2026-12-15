@@ -576,6 +576,8 @@ def draw_monsters(floor_index: int, n_fighters: int, formula: dict) -> list:
         for key in ("init", "dmg", "x_att", "gpc"):
             if bonus.get(key):
                 m[key] = bonus[key]
+        if src.get("ability"):
+            m["ability"] = list(src["ability"])
         monsters.append(m)
     return monsters
 # ------------------------------------------------------------
@@ -639,6 +641,8 @@ def build_event_monsters(specs: list) -> list:
         for key in ("init", "dmg", "x_att", "gpc"):
             if bonus.get(key):
                 m[key] = bonus[key]
+        if src.get("ability"):
+            m["ability"] = list(src["ability"])
         monsters.append(m)
     return monsters
 # ------------------------------------------------------------
@@ -662,6 +666,8 @@ def build_mimic(floor_index: int) -> list:
     for key in ("init", "dmg", "x_att", "gpc"):
         if bonus.get(key):
             m[key] = bonus[key]
+    if src.get("ability"):
+        m["ability"] = list(src["ability"])    
     return [m]
 # ------------------------------------------------------------
 def make_fighter_copy(b: dict, floor_state: dict) -> dict:

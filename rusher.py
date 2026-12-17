@@ -99,7 +99,7 @@ def bot_move(floor_state: dict, party: list) -> int:
     if can_forward:
         return 1
     return -1
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------------
 def bot_decide(available: list, party: list, floor_state: dict, monsters: list) -> int:
     """Выбирает одно Action из списка доступных по профилю.
     available -- варианты на текущем тайле (len > 1; при len == 1 не вызывается).
@@ -119,7 +119,7 @@ def bot_decide(available: list, party: list, floor_state: dict, monsters: list) 
         return data.Action.FLEE
     # страховка: не должно случаться, если available не пуст
     return available[0]
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------------
 def bot_drink(party: list, floor_state: dict) -> list:
     """Решает, кто какие эликсиры пьёт в начале хода (до distribute).
 
@@ -168,7 +168,7 @@ def bot_drink(party: list, floor_state: dict) -> list:
         if chosen is not None:
             decisions.append((idx, chosen))
     return decisions
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------------
 def bot_trade(party: list, floor_state: dict) -> list:
     """Выбирает сделки на торговце.
        
@@ -265,7 +265,7 @@ def bot_trade(party: list, floor_state: dict) -> list:
                     deals.append((idx, code))
                     estimated_gold -= price
     return deals
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------------
 def bot_distribute(party: list) -> tuple:
     """Перераспределяет снаряжение и золото между живыми бойцами.
 
@@ -380,7 +380,7 @@ def bot_distribute(party: list) -> tuple:
                            "before": bef["gold"], "after": b["gold"]})
 
     return events, trash
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------------
 def bot_combat_action(state: dict) -> dict:
     """Одно боевое действие бойца (6.2: только обычная атака).
 
@@ -402,7 +402,8 @@ def bot_combat_action(state: dict) -> dict:
     sp = b.get("abilities", {}).get("sprk")
     if sp is not None and sp.can_use():
         no_imm = [j for j, m in enumerate(monsters)
-                  if m["hp"] > 0 and "sprk_imm" not in m.get("passive_ab", {})]
+                  if m["hp"] > 0 and not m.get("fled")
+                  and "sprk_imm" not in m.get("passive_ab", {})]
         if no_imm:
             targets = [random.choice(no_imm) for _ in range(sp.r_uses)]
             return {"kind": "sprk", "target": targets}
@@ -410,7 +411,8 @@ def bot_combat_action(state: dict) -> dict:
     hl = b.get("abilities", {}).get("heal")
     if hl is not None and hl.can_use():
         hurt = [j for j, x in enumerate(party)
-                if x["hp"] > 0 and x["hp"] < x["max_hp"] * HEAL_HP_PCT]
+                if x["hp"] > 0 and not x.get("fled")
+                and x["hp"] < x["max_hp"] * HEAL_HP_PCT]
         if hurt:
             # пропорционально недостатку hp (max_hp - hp); целые, могут повторяться
             need = {j: party[j]["max_hp"] - party[j]["hp"] for j in hurt}
@@ -429,7 +431,8 @@ def bot_combat_action(state: dict) -> dict:
                 targets.append(pick)
             return {"kind": "heal", "target": targets}    
     # attack: проверка на наличие целей
-    alive = [j for j, m in enumerate(monsters) if m["hp"] > 0]
+    alive = [j for j, m in enumerate(monsters)
+             if m["hp"] > 0 and not m.get("fled")]
     if not alive:
         return {"kind": "skip", "target": []}
     x_att = b.get("x_att", 1)

@@ -106,36 +106,67 @@ def recalc_stats(boiets: dict) -> None:
         boiets["hp"] = max_hp
     # способности: класс + предметы (те же codes, что для bonus).
     # (а) ability_sources -- плоский список кортежей из всех источников;
-    # (б) объединение по ab_id -- числа после ab_id суммируются;
-    #     длины кортежей с одинаковым ab_id должны совпадать (иначе ValueError);
+    # (б) объединение по ab_id -- числовые параметры складываются, если нечисловые;
+    #     (ссылки и т.п.) совпадают по позициям. При конфликте нечисловых --
+    #     клон ab_id+"+2", "+3", ... (символ "+" в исходном ab_id запрещён).
+    #     Длины кортежей с одинаковым ab_id должны совпадать (иначе ValueError).
+    #     Если в одной позиции число, а в другой не число -- ValueError.
     # (в) в boiets["ability"] добвляются записи из abl_list, кроме тех,
-    #     где хотя бы одно число == 0;
+    #     где хотя бы одно число == 0 (нечисловые не проверяются);
     # --- a ---
     ability_sources = list(level_data["ability"])
     for code in codes:
         ability_sources.extend(get_equipment(code).get("ability", []))
     # --- б ---
     abl_list = []          # [(ab_id, [n1, n2, ...]), ...] в порядке появления
-    index = {}             # ab_id -> позиция в abl_list
     for ab in ability_sources:
         ab_id = ab[0]
         nums = ab[1:]
-        if ab_id not in index:
-            index[ab_id] = len(abl_list)
-            abl_list.append((ab_id, list(nums)))
-        else:
-            pos = index[ab_id]
-            existing = abl_list[pos][1]
-            if len(existing) != len(nums):
+        if "+" in ab_id:
+            raise ValueError(
+                f"recalc_stats: '+' в ab_id запрещён: {ab_id!r}")
+        # ищем совпадение среди записей с тем же базовым id
+        matched = None
+        for i, (eid, enums) in enumerate(abl_list):
+            if eid.split("+")[0] != ab_id:
+                continue
+            if len(enums) != len(nums):
                 raise ValueError(
                     f"recalc_stats: разная длина параметров у {ab_id!r}: "
-                    f"{len(existing)} и {len(nums)}")
-            for i, n in enumerate(nums):
-                existing[i] += n
+                    f"{len(enums)} и {len(nums)}")
+            ok = True
+            for k, (a, b) in enumerate(zip(enums, nums)):
+                a_num = isinstance(a, (int, float))
+                b_num = isinstance(b, (int, float))
+                if a_num != b_num:
+                    raise ValueError(
+                        f"recalc_stats: несовместимые параметры у {ab_id!r} "
+                        f"в позиции {k}: {a!r} и {b!r}")
+                if not a_num and a != b:
+                    ok = False
+                    break
+            if ok:
+                matched = i
+                break
+        if matched is not None:
+            # складываем числа в найденную запись
+            _, enums = abl_list[matched]
+            for k, n in enumerate(nums):
+                if isinstance(n, (int, float)):
+                    enums[k] += n
+        else:
+            # новая запись: ab_id, если свободен; иначе ab_id+"+2", ...
+            new_id = ab_id
+            if any(eid.split("+")[0] == ab_id for eid, _ in abl_list):
+                k = 2
+                while any(eid == f"{ab_id}+{k}" for eid, _ in abl_list):
+                    k += 1
+                new_id = f"{ab_id}+{k}"
+            abl_list.append((new_id, list(nums)))
     # --- в ---
     boiets["ability"] = [
         (ab_id, *nums) for ab_id, nums in abl_list
-        if all(n > 0 for n in nums)
+        if all(not isinstance(n, (int, float)) or n > 0 for n in nums)
     ]
 # ============================================================
 # Выдача и возврат предметов (колоды по качеству)

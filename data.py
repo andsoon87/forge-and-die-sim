@@ -46,13 +46,13 @@ MAGE = [
     {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,2,3), ("mg_v",)]}, # уровень 7
 ]
 PRIEST = [
-    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",2,1,3)]},             # уровень 1
-    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",2,1,3)]},             # уровень 2
-    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",3,1,3)]},             # уровень 3
-    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",3,2,4)]},             # уровень 4
-    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",3,2,4), ("aura",6)]}, # уровень 5
-    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",4,2,5), ("aura",6)]}, # уровень 6
-    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",6,3,5), ("aura",5)]}, # уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",3,1,3)]},             # уровень 1
+    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",3,1,3)]},             # уровень 2
+    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",4,1,3)]},             # уровень 3
+    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",4,2,4)]},             # уровень 4
+    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",5,2,4), ("aura",6)]}, # уровень 5
+    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",6,2,5), ("aura",6)]}, # уровень 6
+    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",9,3,5), ("aura",5)]}, # уровень 7
 ]
 CLASSES = {
     "warrior": WARRIOR,
@@ -92,15 +92,15 @@ MONSTERS = [
         {"name": "Вор",           "race":"gbl", "xp": 2, "gd": 2, "bonus": {"at": 0, "df": 1, "hp": 5},                      "ability": []},
         {"name": "Лучник",        "race":"gbl", "xp": 2, "gd": 2, "bonus": {"at": 1, "df": 1, "hp": 4, "init": 3},           "ability": []},
         {"name": "Новичок",       "race":"orc", "xp": 3, "gd": 3, "bonus": {"at": 1, "df": 1, "hp": 7},                      "ability": []},
-        {"name": "Шаман",         "race":"gbl", "xp": 3, "gd": 3, "bonus": {"at": 0, "df": 2, "hp": 6},                      "ability": [("heal",2,1,UNLIM)]},
-        {"name": "Разведчик",     "race":"orc", "xp": 2, "gd": 2, "bonus": {"at": 2, "df": 1, "hp": 6},                      "ability": [("flee",)]},
-        {"name": "Дрессировщик",  "race":"orc", "xp": 1, "gd": 1, "bonus": {"at": 1, "df": 2, "hp": 4},                      "ability": [("rat",)]},
+        {"name": "Шаман",         "race":"gbl", "xp": 3, "gd": 3, "bonus": {"at": 0, "df": 2, "hp": 6},                      "ability": [("heal",2,1,10)]},
+        {"name": "Разведчик",     "race":"orc", "xp": 2, "gd": 2, "bonus": {"at": 2, "df": 1, "hp": 6},                      "ability": [("flee",1,1,1)]},
+        {"name": "Дрессировщик",  "race":"orc", "xp": 1, "gd": 1, "bonus": {"at": 1, "df": 2, "hp": 4},                      "ability": [("smm",("sp",2),1,1)]},
     ],
     # Пул 2: Средние (этаж 2–3)
     [
         {"name": "Ветеран",       "race":"orc", "xp": 4, "gd": 5, "bonus": {"at": 2, "df": 3, "hp": 11},                     "ability": []},
         {"name": "Берсерк",       "race":"gbl", "xp": 4, "gd": 4, "bonus": {"at": 4, "df": 1, "hp": 8, "x_att": 2, "dmg": 1},"ability": []},
-        {"name": "Шаман",         "race":"orc", "xp": 5, "gd": 5, "bonus": {"at": 1, "df": 4, "hp": 10},                     "ability": [("smm",1,2)]},
+        {"name": "Шаман",         "race":"orc", "xp": 5, "gd": 5, "bonus": {"at": 1, "df": 4, "hp": 10},                     "ability": [("smm",(0,1),1,1)]},
         {"name": "Ассасин",       "race":"gbl", "xp": 4, "gd": 4, "bonus": {"at": 3, "df": 2, "hp": 7},                      "ability": [("ign_df",)]},
         {"name": "Имп",           "race":"dmn", "xp": 5, "gd": 5, "bonus": {"at": 3, "df": 3, "hp": 9},                      "ability": [("sprk_imm",)]},
         {"name": "Каменный голем","race":None,  "xp": 6, "gd": 6, "bonus": {"at": 1, "df": 5, "hp": 12},                     "ability": [("fatk_imm",)]},
@@ -149,10 +149,9 @@ MONSTER_POOLS_BY_FLOOR = {
 # Поле hp_per_fighter: True — hp умножается на число бойцов; False/отсутствует — нет.
 
 SPECIAL_MONSTERS = [
-    {"name": "Minotaur Guard", "bonus": {"at": 4, "df": 4, "hp": 15}, "xp": 8,  "gd": 10,
-     "ability": [("atk_rnd", 1), ("hp_x_n",)]},
-    {"name": "Дракон",         "bonus": {"at": 7, "df": 8, "hp": 25, "x_att": 2}, "xp": 20, "gd": 50,
-     "ability": [("breath",), ("hp_x_n",)]},
+    {"name": "Minotaur Guard",   "race": None, "bonus": {"at": 4, "df": 4, "hp": 15}, "xp": 8,  "gd": 10, "ability": [("atk_rnd", 1), ("hp_x_n",)]},
+    {"name": "Дракон",           "race": None, "bonus": {"at": 7, "df": 8, "hp": 25, "x_att": 2}, "xp": 20, "gd": 50,     "ability": [("breath",), ("hp_x_n",)]},
+    {"name": "Гигантская крыса", "race": None, "bonus": {"at": 0, "df": 0, "hp": 4}, "xp": 1, "gd": 0, "ability": [("ign_df",)]},
 ]
 
 # ============================================================
@@ -395,19 +394,19 @@ EQUIPMENT = [
     {"code": "LS02", "price":  7, "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}},  # пропало: -1 к получаемому урону от огня, была цена 10
     {"code": "LA01", "price":  5, "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
     {"code": "LA02", "price": 10, "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}},
-    {"code": "LA03", "price":  7, "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk", 0, 0, 1)]},
-    {"code": "LA04", "price":  7, "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal", 0, 1, 0)]},
+    {"code": "LA03", "price":  7, "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk",0,0,1)]},
+    {"code": "LA04", "price":  7, "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal",0,1,0)]},
 
     # --- эликсиры (E), §10.5 ---
     # Качество в code[0], слот E в code[1], номер типа в code[2:]:
     # 01 — лечение, 02 — скорость. Сортировка по номеру ~ по типу эффекта.
     # В колоды снаряжения НЕ попадают (см. ELIXIR_QUALITY_BY_FLOOR и
     # play_one_game): выдаются только торговцем.
-    {"code": "UE01", "name": "Малый эликсир лечения",    "class": None, "bonus": {"hp": 3},  "price": 2},
-    {"code": "RE01", "name": "Средний эликсир лечения",  "class": None, "bonus": {"hp": 6},  "price": 6},
-    {"code": "VE01", "name": "Большой эликсир лечения",  "class": None, "bonus": {"hp": 10}, "price": 13},
-    {"code": "LE01", "name": "Огромный эликсир лечения", "class": None, "bonus": {"hp": 20}, "price": 40},
-    {"code": "RE02", "name": "Эликсир скорости",         "class": None, "bonus": {"init": 2},"price": 6},
+    {"code": "UE01", "name": "Малый эликсир лечения",    "class": None, "bonus": {"hp":   3}, "price": 2},
+    {"code": "RE01", "name": "Средний эликсир лечения",  "class": None, "bonus": {"hp":   6}, "price": 6},
+    {"code": "VE01", "name": "Большой эликсир лечения",  "class": None, "bonus": {"hp":  10}, "price": 13},
+    {"code": "LE01", "name": "Огромный эликсир лечения", "class": None, "bonus": {"hp":  20}, "price": 40},
+    {"code": "RE02", "name": "Эликсир скорости",         "class": None, "bonus": {"init": 2}, "price": 6},
 ]
 
 # ============================================================
@@ -424,23 +423,22 @@ EQUIPMENT = [
 # ign_df, sprk_imm, fatk_imm, gb_atk, b_hit, hp_x_n, atk_rnd, breath, rat.
 
 ABILITIES = {
-    "stk":      {"name": "Стойкость",              "params": ["abs", "r_uses", "b_uses"]},   # реализовано в 6.3
-    "sprk":     {"name": "Искра",                  "params": ["dice", "r_uses", "b_uses"]},
-    "heal":     {"name": "Лечение",                "params": ["amount", "r_uses", "b_uses"]},
+    "stk":      {"name": "Стойкость",                   "params": ["abs", "r_uses", "b_uses"]},   # реализовано в 6.3
+    "sprk":     {"name": "Искра",                       "params": ["dice", "r_uses", "b_uses"]},  # реализовано в 6.4
+    "sprk_imm": {"name": "Иммунитет к Искре",           "params": []},                            # реализовано в 6.4
+    "heal":     {"name": "Лечение",                     "params": ["amount", "r_uses", "b_uses"]},# реализовано в 6.5
+    "ign_df":   {"name": "Игнор защиты (первая атака)", "params": []},                            # реализовано в 6.7
+    "fatk_imm": {"name": "Иммунитет к первой атаке",    "params": []},                            # реализовано в 6.7
+    "gb_atk":   {"name": "+ к атаке гоблинам",          "params": ["value"]},                     # реализовано в 6.7
+    "flee":     {"name": "Побег",                       "params": ["x", "r_uses", "b_uses"]},     # реализовано в 6.9
+    "smm":      {"name": "Призыв",                      "params": ["ref", "r_uses", "b_uses"]},
     "std":      {"name": "Стойкость духа",         "params": []},
     "aura":     {"name": "Святая аура",            "params": ["threshold"]},
     "chut":     {"name": "Чутьё",                  "params": []},
     "mg_v":     {"name": "Волшебное зрение",       "params": []},
-    "flee":     {"name": "Сбегает при промахе",    "params": []},
-    "smm":      {"name": "Призыв",                 "params": ["pool", "monster"]},
-    "ign_df":   {"name": "Игнор защиты (первая атака)", "params": []},
-    "sprk_imm": {"name": "Иммунитет к Искре",      "params": []},
-    "fatk_imm": {"name": "Иммунитет к первой атаке", "params": []},
-    "gb_atk":   {"name": "+ к атаке гоблинам",     "params": ["value"]},
     "hp_x_n":   {"name": "HP × число бойцов",      "params": []},
     "atk_rnd":  {"name": "Атака по случайному",    "params": ["count"]},
     "breath":   {"name": "Пламенное дыхание",      "params": []},
-    "rat":      {"name": "Гигантская крыса",       "params": []},
 }
 
 # ============================================================

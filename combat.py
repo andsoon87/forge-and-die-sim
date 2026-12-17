@@ -1,14 +1,13 @@
 """Бой Forge & Die II: раунды, инициатива, атаки, награда.
 
-Вынесено из simulator.py (6.0b). Пока -- чистый перенос, поведение
-не менялось. Дальше (6.1+) сюда приедут урон/атаки/лечение/искра/стойкость.
+
 """
 import random
 import config
-
-# ============================================================
+import data
+# ============================================================================================================
 # Классы
-# ============================================================
+# ============================================================================================================
 class AbilityState:
     """Состояние одной способности участника боя.
 
@@ -46,15 +45,60 @@ class AbilityState:
 
     def reset_round(self) -> None:
         self.r_left = self.r_uses
-# ============================================================
+# ============================================================================================================
 # Утилиты
-# ============================================================
+# ============================================================================================================
 def roll_d6() -> int:
     """Бросок d6 (дубль simulator.roll_d6 -- чтобы не было циклического импорта)."""
     return random.randint(1, 6)
-# ============================================================
+# ------------------------------------------------------------------------------------------------------------
+def build_from_source(ref) -> dict:
+    """Боевой экземпляр по ссылке ref.
+
+    ref -- короткая ссылка на участника:
+      (pool, index)      -- data.MONSTERS[pool][index]
+      ("sp", index)      -- data.SPECIAL_MONSTERS[index]
+      ("mc", index)      -- data.MIMICS[index]
+      ("warrior", level) / ("hunter", ...) / ("mage", ...) / ("priest", ...) --
+        бойцы класса (отложено, ValueError).
+
+    В m["source"] кладётся запись для логов/плееров:
+      {"type": "monster", "pool": p, "monster": i}
+      {"type": "special", "index": i}
+      {"type": "mimic", "floor": i}
+    """
+    head, index = ref[0], ref[1]
+    if head == "sp":
+        source = {"type": "special", "index": index}
+        src = data.SPECIAL_MONSTERS[index]
+    elif head == "mc":
+        source = {"type": "mimic", "floor": index}
+        src = data.MIMICS[index]
+    elif isinstance(head, int):
+        source = {"type": "monster", "pool": head, "monster": index}
+        src = data.MONSTERS[head][index]
+    else:
+        raise ValueError(
+            f"build_from_source: ссылка на бойца класса отложена: {ref!r}")
+    bonus = src["bonus"]
+    m = {
+        "source": source,
+        "hp": bonus["hp"],
+        "max_hp": bonus["hp"],
+        "at": bonus.get("at", 0),
+        "df": bonus.get("df", 0),
+        "xp": src["xp"],
+        "gd": src["gd"],
+    }
+    for key in ("init", "dmg", "x_att", "gpc"):
+        if bonus.get(key):
+            m[key] = bonus[key]
+    if src.get("ability"):
+        m["ability"] = list(src["ability"])
+    return m
+# ============================================================================================================
 # Действие в бою
-# ============================================================
+# ============================================================================================================
 def _execute_action(action: dict, actor: tuple,
                     party: list, monsters: list) -> list:
     """Исполняет решение combat_action. Возвращает список round_actions.
@@ -85,7 +129,7 @@ def _execute_action(action: dict, actor: tuple,
                 # ign_df: первая атака носителя за бой игнорирует DF цели
                 ign_df = actor_obj.get("passive_ab", {}).pop("ign_df", None) is not None
                 def_df = 0 if ign_df else target["df"]
-                hit = roll + actor_obj["at"] - def_df
+                hit = 0 if target.get("fled") else roll + actor_obj["at"] - def_df
                 absorbed = False
                 fatk_imm_used = False
                 dmg = 0
@@ -131,13 +175,13 @@ def _execute_action(action: dict, actor: tuple,
                 atk_gb =0
                 if actor_obj.get("race") == "gbl":
                     for other in monsters:
-                        if other["hp"] <= 0:
+                        if other["hp"] <= 0 or other.get("fled"):
                             continue
                         gb = other.get("passive_ab", {}).get("gb_atk")
                         if gb is not None:
                             atk_gb += gb[0]
                             break
-                hit = roll + atk_at + atk_gb - def_df
+                hit = 0 if target.get("fled") else roll + atk_at + atk_gb - def_df
                 absorbed = False
                 fatk_imm_used = False
                 dmg = 0
@@ -202,7 +246,11 @@ def _execute_action(action: dict, actor: tuple,
                     raise ValueError(f"target {target_j} вне party")
                 target = party[target_j]
                 target_imm = "sprk_imm" in target.get("passive_ab", {})
-            if target_imm:
+            if target.get("fled"):
+                dmg = 0
+                absorbed = False
+                rolls = []
+            elif target_imm:
                 dmg = 0
                 absorbed = True
                 rolls = []
@@ -241,7 +289,8 @@ def _execute_action(action: dict, actor: tuple,
                 if target_j >= len(monsters):
                     raise ValueError(f"target {target_j} вне monsters")
                 target = monsters[target_j]
-            target["hp"] = min(target["max_hp"], target["hp"] + st.x)
+            if not target.get("fled"):
+                target["hp"] = min(target["max_hp"], target["hp"] + st.x)
             results.append({
                 "type": "heal", "actor": kind, "actor_index": idx,
                 "target": kind, "target_index": target_j,
@@ -250,6 +299,43 @@ def _execute_action(action: dict, actor: tuple,
         for _ in targets:
             st.use()
         return results
+    # применить умение Призыв (smm или smm+2, ...)
+    elif action_kind.split("+")[0] == "smm":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get(action_kind)
+        if st is None:
+            raise ValueError(
+                f"combat_action: {action_kind}, но у актора нет этой способности")
+        if not st.can_use():
+            raise ValueError(f"combat_action: {action_kind} исчерпан (r/b left)")
+        ref = st.x
+        # проверка «уже в бою» -- по source среди ВСЕХ участников
+        m = build_from_source(ref)
+        probe = m["source"]
+        already = (
+            any(x.get("source") == probe for x in party)
+            or any(x.get("source") == probe for x in monsters)
+        )
+        st.use()
+        if already:
+            return [{"type": "smm", "actor": kind, "actor_index": idx,
+                     "ref": ref, "summoned": False}]
+        target_list = party if kind == "b" else monsters
+        new_index = len(target_list)
+        target_list.append(m)
+        return [{"type": "smm", "actor": kind, "actor_index": idx,
+                 "ref": ref, "summoned": True, "new_index": new_index}]
+    # применить умение Побег (flee)
+    elif action_kind == "flee":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get("flee")
+        if st is None:
+            raise ValueError("combat_action: flee, но у актора нет flee")
+        if not st.can_use():
+            raise ValueError("combat_action: flee исчерпан (r/b left)")
+        actor_obj["fled"] = True
+        st.use()
+        return [{"type": "flee", "actor": kind, "actor_index": idx}]
     # пропустить раунд
     elif action_kind == "skip":
         return []
@@ -257,9 +343,9 @@ def _execute_action(action: dict, actor: tuple,
     else:
         raise ValueError(
             f"combat_action: kind={action_kind!r} не реализован (6.3+)")
-# ============================================================
+# ============================================================================================================
 # Б О Й
-# ============================================================
+# ============================================================================================================
 def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
     """Проводит бой до победы или поражения команды.
 
@@ -280,7 +366,8 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         passive_ab = {}
         for ab in actor.get("ability", []):
             ab_id = ab[0]
-            if ab[0] in ("stk", "sprk", "heal"):
+            base = ab_id.split("+")[0]
+            if base in ("stk", "sprk", "heal", "smm", "flee"):
                 _, x, r_uses, b_uses = ab
                 abilities[ab_id] = AbilityState(ab_id, x, r_uses, b_uses)
             elif ab_id in ("ign_df", "sprk_imm", "fatk_imm", "gb_atk", "hp_x_n"):
@@ -296,7 +383,7 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
              "at": b["at"], "df": b["df"], "max_hp": b["max_hp"]}
             for b in party
         ],
-        "monsters": [m["source"] for m in monsters],
+        "monsters": [],
         "rounds": [],
         "result": None,
         "xp_gained": 0,
@@ -316,6 +403,10 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
             "b": [b["hp"] for b in party],
             "m": [m["hp"] for m in monsters],
         }
+        fled_start_round = {
+            "b": [bool(b.get("fled")) for b in party],
+            "m": [bool(m.get("fled")) for m in monsters],
+        }
         # снимок состояний способностей на начало раунда (для плеера)
         abilities_snap = {
             "b": [
@@ -331,8 +422,10 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
                 for m in monsters
             ],
         }
-        monsters_alive = [m for m in monsters if m["hp"] > 0]
-        party_alive = [b for b in party if b["hp"] > 0]
+        monsters_alive = [m for m in monsters
+                          if m["hp"] > 0 and not m.get("fled")]
+        party_alive = [b for b in party
+                       if b["hp"] > 0 and not b.get("fled")]
         if not party_alive:
             combat_log["result"] = "lose"
         elif not monsters_alive:
@@ -344,6 +437,7 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
             combat_log["rounds"].append({
                 "round": round_num,
                 "hp_start_round": hp_start_round,
+                "fled_start_round": fled_start_round,
             })
             break
 
@@ -352,12 +446,12 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         init_b = [None] * len(party)
         init_m = [None] * len(monsters)
         for i, b in enumerate(party):
-            if b["hp"] > 0:
+            if b["hp"] > 0 and not b.get("fled"):
                 r = roll_d6() + b.get("init", 0)
                 participants.append(("b", i, r))
                 init_b[i] = r
         for i, m in enumerate(monsters):
-            if m["hp"] > 0:
+            if m["hp"] > 0 and not m.get("fled"):
                 r = roll_d6() + m.get("init", 0)
                 participants.append(("m", i, r))
                 init_m[i] = r
@@ -368,10 +462,10 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         round_actions = []
         for kind, idx, init in participants:            
             if kind == "b":
-                if party[idx]["hp"] <= 0:
+                if party[idx]["hp"] <= 0 or party[idx].get("fled"):
                     continue
             else:
-                if monsters[idx]["hp"] <= 0:
+                if monsters[idx]["hp"] <= 0 or monsters[idx].get("fled"):
                     continue
             actor = (kind, idx)
             state = {
@@ -388,15 +482,17 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         combat_log["rounds"].append({
             "round": round_num,
             "hp_start_round": hp_start_round,
+            "fled_start_round": fled_start_round,
             "abilities": abilities_snap,
             "initiative": {"b": init_b, "m": init_m},
             "actions": round_actions,
         })
 
     if combat_log["result"] == "win":
-        survivors = [b for b in party if b["hp"] > 0]
-        total_xp = sum(m["xp"] for m in monsters)
-        total_gd = sum(m["gd"] for m in monsters)
+        survivors = [party[i] for i in range(len(hp_start))
+                     if party[i]["hp"] > 0 and not party[i].get("fled")]
+        total_xp = sum(m["xp"] for m in monsters if not m.get("fled"))
+        total_gd = sum(m["gd"] for m in monsters if not m.get("fled"))
         # gpc -- +золото за бой, сумма по живым бойцам
         total_gd += sum(b.get("gpc", 0) for b in survivors)
         if survivors:
@@ -419,6 +515,7 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         {"hp_delta": party[i]["hp"] - hp_start[i],
          "xp_delta": party[i]["xp"],
          "gold_delta": party[i]["gold"]}
-        for i in range(len(party))
+        for i in range(len(hp_start))
     ]
+    combat_log["monsters"] = [m["source"] for m in monsters]
     return combat_log, changes

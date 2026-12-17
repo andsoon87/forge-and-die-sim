@@ -35,7 +35,7 @@ from equipment import (
 )
 from solvers import make_solver, PROFILE_NAMES
 from msolver import make_msolver
-from combat import run_combat
+from combat import run_combat, build_from_source
 
 # ============================================================
 # Утилиты
@@ -560,25 +560,7 @@ def draw_monsters(floor_index: int, n_fighters: int, formula: dict) -> list:
     # Отобранные монстры
     monsters = []
     for card in selected:
-        pool_index = card["pool"]
-        monster_index = card["monster"]
-        src = data.MONSTERS[pool_index][monster_index]
-        bonus = src["bonus"]
-        m = {
-            "source": {"type": "monster", "pool": pool_index, "monster": monster_index},
-            "hp": bonus["hp"],
-            "max_hp": bonus["hp"],
-            "at": bonus.get("at", 0),
-            "df": bonus.get("df", 0),
-            "xp": src["xp"],
-            "gd": src["gd"],
-        }
-        for key in ("init", "dmg", "x_att", "gpc"):
-            if bonus.get(key):
-                m[key] = bonus[key]
-        if src.get("ability"):
-            m["ability"] = list(src["ability"])
-        monsters.append(m)
+        monsters.append(build_from_source((card["pool"], card["monster"])))
     return monsters
 # ------------------------------------------------------------
 def build_camp_monsters(class_name: str, level: int) -> list:
@@ -630,20 +612,7 @@ def build_event_monsters(specs: list) -> list:
             pool = random.randrange(len(data.MONSTERS))
         if index is None:
             index = random.randrange(len(data.MONSTERS[pool]))
-        src = data.MONSTERS[pool][index]
-        bonus = src["bonus"]
-        m = {
-            "source": {"type": "monster", "pool": pool, "monster": index},
-            "hp": bonus["hp"], "max_hp": bonus["hp"],
-            "at": bonus.get("at", 0), "df": bonus.get("df", 0),
-            "xp": src["xp"], "gd": src["gd"],
-        }
-        for key in ("init", "dmg", "x_att", "gpc"):
-            if bonus.get(key):
-                m[key] = bonus[key]
-        if src.get("ability"):
-            m["ability"] = list(src["ability"])
-        monsters.append(m)
+        monsters.append(build_from_source((pool, index)))
     return monsters
 # ------------------------------------------------------------
 def build_mimic(floor_index: int) -> list:
@@ -652,23 +621,7 @@ def build_mimic(floor_index: int) -> list:
     Статы -- из data.MIMICS[floor_index]. Награда -- xp/gd из той же записи.
     source: {"type": "mimic", "floor": floor_index} -- для лога/плеера.
     """
-    src = data.MIMICS[floor_index]
-    bonus = src["bonus"]
-    m = {
-        "source": {"type": "mimic", "floor": floor_index},
-        "hp": bonus["hp"],
-        "max_hp": bonus["hp"],
-        "at": bonus.get("at", 0),
-        "df": bonus.get("df", 0),
-        "xp": src["xp"],
-        "gd": src["gd"],
-    }
-    for key in ("init", "dmg", "x_att", "gpc"):
-        if bonus.get(key):
-            m[key] = bonus[key]
-    if src.get("ability"):
-        m["ability"] = list(src["ability"])    
-    return [m]
+    return [build_from_source(("mc", floor_index))]
 # ------------------------------------------------------------
 def make_fighter_copy(b: dict, floor_state: dict) -> dict:
     """Боевая копия бойца с учётом активных эффектов (RE02 и т.п.).

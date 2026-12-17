@@ -682,6 +682,13 @@ class GamePlayerApp:
                         except (IndexError, KeyError):
                             name = "?"
                         names.append(f"({pool + 1}.{monster + 1}) {name}")
+                    elif t == "special":
+                        index = m["index"]
+                        try:
+                            name = data.SPECIAL_MONSTERS[index]["name"]
+                        except (IndexError, KeyError):
+                            name = "?"
+                        names.append(name)
                     elif t == "camp":
                         cls = data.CLASS_NAMES.get(m["class"], m["class"])
                         names.append(f"{cls} ур.{m['level']}")

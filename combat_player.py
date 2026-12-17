@@ -36,6 +36,13 @@ def opponent_name(source: dict) -> str:
         except (IndexError, KeyError):
             name = "?"
         return f"{name} ({pool + 1}.{monster + 1})"
+    if t == "special":
+        index = source["index"]
+        try:
+            name = data.SPECIAL_MONSTERS[index]["name"]
+        except (IndexError, KeyError):
+            name = "?"
+        return name
     if t == "camp":
         cls = data.CLASS_NAMES.get(source["class"], source["class"])
         return f"{cls} ур.{source['level']}"
@@ -53,6 +60,8 @@ def opponent_stats(source: dict) -> dict:
     t = source.get("type")
     if t == "monster":
         b = data.MONSTERS[source["pool"]][source["monster"]]["bonus"]
+    elif t == "special":
+        b = data.SPECIAL_MONSTERS[source["index"]]["bonus"]
     elif t == "camp":
         b = data.CLASSES[source["class"]][source["level"] - 1]["bonus"]
     elif t == "mimic":
@@ -185,6 +194,8 @@ class CombatPlayerApp:
         hp_start = r.get("hp_start_round", {"b": [], "m": []})
         hp_b = hp_start.get("b", [])
         hp_m = hp_start.get("m", [])
+        fled_m = r.get("fled_start_round", {}).get("m", [])
+        fled_b = r.get("fled_start_round", {}).get("b", [])
         initiative = r.get("initiative")
         init_b = initiative.get("b", []) if initiative else []
         init_m = initiative.get("m", []) if initiative else []
@@ -198,6 +209,9 @@ class CombatPlayerApp:
             dmg_part =  f"  дмг.{b['dmg']:+d},\n" if b.get("dmg") else ""
             xatt_part = f"  ×{b['x_att']} ат.,\n" if b.get("x_att") else ""
             gpc_part =  f"  зол.+{b['gpc']},\n" if b.get("gpc") else ""
+            # сбежал ли?
+            fled = fled_b[i] if i < len(fled_b) else False
+            f_status = " [сбежал]" if fled else ""
             # навыки бойца
             abils = (r.get("abilities", {}).get("b") or [])
             abil_part = ""
@@ -223,7 +237,7 @@ class CombatPlayerApp:
             init = init_b[i] if i < len(init_b) else None
             init_part = f"Бросок иниц.: {init}" if init is not None else ""
             blocks.append(
-                f"{cls} ур.{b['level']}:\n"
+                f"{cls} ур.{b['level']}:{f_status}\n"
                 f"  ат.{b['at']}, зщ.{b['df']},\n"
                 f"  зд.{hp}/{b['max_hp']},\n"
                 f"{dmg_part}{xatt_part}{in_part}{gpc_part}{abil_part}"
@@ -232,7 +246,7 @@ class CombatPlayerApp:
         self.party_text.delete("1.0", tk.END)
         self.party_text.insert(tk.END, "\n\n".join(blocks) if blocks else "—")
 
-        # Противники (монстры или обитатели лагерей)
+        # Противники (монстры или обитатели лагерей)        
         blocks = []
         for i, src_entry in enumerate(self.monsters):
             src = opponent_stats(src_entry)
@@ -241,6 +255,9 @@ class CombatPlayerApp:
             dmg_part =  f"  дмг.{src['dmg']:+d},\n" if src.get("dmg") else ""
             xatt_part = f"  ×{src['x_att']} ат.,\n" if src.get("x_att") else ""
             gpc_part =  f"  зол.+{src['gpc']},\n" if src.get("gpc") else ""
+            # сбежал ли?
+            fled = fled_m[i] if i < len(fled_m) else False
+            f_status = " [сбежал]" if fled else ""
             # навыки монстра
             abils = (r.get("abilities", {}).get("m") or [])
             abil_part = ""
@@ -266,7 +283,7 @@ class CombatPlayerApp:
             init = init_m[i] if i < len(init_m) else None
             init_part = f"Бросок иниц.: {init}" if init is not None else ""
             blocks.append(
-                f"{opponent_name(src_entry)}\n"
+                f"{opponent_name(src_entry)}{f_status}\n"
                 f"  ат.{src['at']}, зщ.{src['df']},\n"
                 f"  зд.{hp}/{src['hp']},\n"
                 f"{dmg_part}{xatt_part}{in_part}{gpc_part}{abil_part}"
@@ -329,6 +346,20 @@ class CombatPlayerApp:
                             f"{n}. {actor} лечит {target}: "
                             f"+{a.get('heal', '?')} (HP {a.get('hp_after', '?')})"
                         )
+                    elif a_type == "smm":
+                        ref = a.get("ref")
+                        if a.get("summoned"):
+                            lines.append(
+                                f"{n}. {actor}: призыв {ref} "
+                                f"(новый индекс {a.get('new_index')})"
+                            )
+                        else:
+                            lines.append(
+                                f"{n}. {actor}: призыв {ref} не удался "
+                                f"(уже в бою)"
+                            )
+                    elif a_type == "flee":
+                        lines.append(f"{n}. {actor}: сбегает из боя")
                     else:
                         lines.append(
                             f"{n}. {actor}: неизвестное действие "

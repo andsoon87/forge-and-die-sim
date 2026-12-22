@@ -43,6 +43,9 @@ from combat import run_combat, build_from_source
 def roll_d6() -> int:
     """Бросок d6."""
     return random.randint(1, 6)
+def roll_d20() -> int:
+    """Бросок d20 (события)."""
+    return random.randint(1, 20)
 
 def snapshot_boiets(boiets: dict) -> dict:
     """Снимок бойца для лога (то, что покажет player.py)."""
@@ -123,9 +126,9 @@ def create_floor_state(floor_index: int) -> dict:
         tiles_deck.append(tile_copy)
     random.shuffle(tiles_deck)
 
-    # Колода событий этажа: перемешиваем 20 карт, без повторов в пределах этажа.
+    # Колода событий этажа: упорядочена от худших к лучшим (порядок data.EVENTS),
+    # без повторов в пределах этажа. Бросок d20 (+ evn) выбирает из неё.
     events_deck = [dict(card) for card in data.EVENTS]
-    random.shuffle(events_deck)
     
     return {
         "floor_index": floor_index,
@@ -823,7 +826,11 @@ def resolve_tile(position: int, floor_state: dict, party: list,
             return [data.Action.SKIP]
         if tile.get("event") is None:
             if floor_state["events_deck"]:
-                tile["event"] = floor_state["events_deck"].pop(0)
+                evn_sum = sum(b.get("evn", 0) for b in party)
+                roll = max(1, min(20, roll_d20() + evn_sum))
+                deck_len = len(floor_state["events_deck"])
+                idx = (roll - 1) * deck_len // 20
+                tile["event"] = floor_state["events_deck"].pop(idx)
             else:
                 tile["event"] = dict(data.EVENTS[0])
         if tile.get("event_result") is None:
@@ -839,7 +846,7 @@ def resolve_tile(position: int, floor_state: dict, party: list,
         if tile["visited"]:
             return [data.Action.SKIP]
         if tile.get("treasure") is None:
-            resolve_treasure(tile, floor_state, equipment_decks)
+            resolve_treasure(tile, floor_state, equipment_decks, party)
         tr = tile["treasure"]
         if tr["kind"] == "mimic":
             # мимик -- бой; экземпляр собирается один раз
@@ -969,7 +976,6 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
             tile["visited"] = True
             event_log = apply_event(tile["event_result"], party, floor_state)
             event_snapshot = {
-                "id": tile["event"].get("id"),
                 "name": tile["event"].get("name"),
                 "log": event_log,
             }

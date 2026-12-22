@@ -19,13 +19,13 @@ UNLIM = config.MAX_COMBAT_STEPS
 # ability — строка-описание
 
 WARRIOR = [
-    {"xp_cost": 0,   "bonus": {"hp": 14, "at": 1, "df": 3}, "ability": [("stk",2,1,1)]},           # уровень 1
-    {"xp_cost": 8,   "bonus": {"hp": 17, "at": 1, "df": 4}, "ability": [("stk",2,1,1)]},           # уровень 2
-    {"xp_cost": 18,  "bonus": {"hp": 20, "at": 2, "df": 4}, "ability": [("stk",2,1,1), ("std",)]}, # уровень 3
-    {"xp_cost": 30,  "bonus": {"hp": 24, "at": 3, "df": 5}, "ability": [("stk",2,1,2), ("std",)]}, # уровень 4
-    {"xp_cost": 46,  "bonus": {"hp": 28, "at": 4, "df": 6}, "ability": [("stk",3,1,2), ("std",)]}, # уровень 5
-    {"xp_cost": 72,  "bonus": {"hp": 33, "at": 5, "df": 7}, "ability": [("stk",3,1,2), ("std",)]}, # уровень 6
-    {"xp_cost": 147, "bonus": {"hp": 42, "at": 7, "df": 9}, "ability": [("stk",3,1,3), ("std",)]}, # уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 14, "at": 1, "df": 3},           "ability": [("stk",2,1,1)]},         # уровень 1
+    {"xp_cost": 8,   "bonus": {"hp": 17, "at": 1, "df": 4},           "ability": [("stk",2,1,1)]},         # уровень 2
+    {"xp_cost": 18,  "bonus": {"hp": 20, "at": 2, "df": 4, "evn": 1}, "ability": [("stk",2,1,1)]},         # уровень 3
+    {"xp_cost": 30,  "bonus": {"hp": 24, "at": 3, "df": 5, "evn": 1}, "ability": [("stk",2,1,2)]},         # уровень 4
+    {"xp_cost": 46,  "bonus": {"hp": 28, "at": 4, "df": 6, "evn": 1}, "ability": [("stk",3,1,2)]},         # уровень 5
+    {"xp_cost": 72,  "bonus": {"hp": 33, "at": 5, "df": 7, "evn": 1}, "ability": [("stk",3,1,2)]},         # уровень 6
+    {"xp_cost": 147, "bonus": {"hp": 42, "at": 7, "df": 9, "evn": 1}, "ability": [("stk",3,1,3)]},         # уровень 7
 ]
 HUNTER = [
     {"xp_cost": 0,  "bonus": {"hp": 10, "at": 1,  "df": 1},                        "ability": []},         # уровень 1
@@ -37,22 +37,22 @@ HUNTER = [
     {"xp_cost": 84, "bonus": {"hp": 24, "at": 10, "df": 4, "init": 3, "x_att": 3}, "ability": [("chut",)]},# уровень 7
 ]
 MAGE = [
-    {"xp_cost": 0,   "bonus": {"hp": 8,  "at": 2,  "df": 1}, "ability": [("sprk",1,1,1)]},            # уровень 1
-    {"xp_cost": 6,   "bonus": {"hp": 9,  "at": 3,  "df": 1}, "ability": [("sprk",1,1,1), ("mg_v",)]}, # уровень 2
-    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1}, "ability": [("sprk",2,1,2), ("mg_v",)]}, # уровень 3
-    {"xp_cost": 24,  "bonus": {"hp": 14, "at": 7,  "df": 2}, "ability": [("sprk",2,1,2), ("mg_v",)]}, # уровень 4
-    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2}, "ability": [("sprk",2,2,2), ("mg_v",)]}, # уровень 5
-    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3}, "ability": [("sprk",3,2,2), ("mg_v",)]}, # уровень 6
-    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4}, "ability": [("sprk",4,2,3), ("mg_v",)]}, # уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 8,  "at": 2,  "df": 1},           "ability": [("sprk",1,1,1)]},       # уровень 1
+    {"xp_cost": 6,   "bonus": {"hp": 9,  "at": 3,  "df": 1, "trs": 1}, "ability": [("sprk",1,1,1)]},       # уровень 2
+    {"xp_cost": 14,  "bonus": {"hp": 11, "at": 5,  "df": 1, "trs": 1}, "ability": [("sprk",2,1,2)]},       # уровень 3
+    {"xp_cost": 24,  "bonus": {"hp": 14, "at": 7,  "df": 2, "trs": 1}, "ability": [("sprk",2,1,2)]},       # уровень 4
+    {"xp_cost": 36,  "bonus": {"hp": 16, "at": 9,  "df": 2, "trs": 1}, "ability": [("sprk",2,2,2)]},       # уровень 5
+    {"xp_cost": 55,  "bonus": {"hp": 18, "at": 11, "df": 3, "trs": 1}, "ability": [("sprk",3,2,2)]},       # уровень 6
+    {"xp_cost": 109, "bonus": {"hp": 23, "at": 14, "df": 4, "trs": 1}, "ability": [("sprk",4,2,3)]},       # уровень 7
 ]
 PRIEST = [
-    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",3,1,3)]},             # уровень 1
-    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",3,1,3)]},             # уровень 2
-    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",4,1,3)]},             # уровень 3
-    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",4,2,4)]},             # уровень 4
-    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",5,2,4), ("aura",6)]}, # уровень 5
-    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",6,2,5), ("aura",6)]}, # уровень 6
-    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",9,3,5), ("aura",5)]}, # уровень 7
+    {"xp_cost": 0,   "bonus": {"hp": 12, "at": 0,  "df": 2}, "ability": [("heal",3,1,3)]},                 # уровень 1
+    {"xp_cost": 7,   "bonus": {"hp": 14, "at": 0,  "df": 3}, "ability": [("heal",3,1,3)]},                 # уровень 2
+    {"xp_cost": 16,  "bonus": {"hp": 16, "at": 1,  "df": 3}, "ability": [("heal",4,1,3)]},                 # уровень 3
+    {"xp_cost": 26,  "bonus": {"hp": 19, "at": 2,  "df": 4}, "ability": [("heal",4,2,4)]},                 # уровень 4
+    {"xp_cost": 38,  "bonus": {"hp": 22, "at": 3,  "df": 5}, "ability": [("heal",5,2,4), ("aura",6)]},     # уровень 5
+    {"xp_cost": 57,  "bonus": {"hp": 25, "at": 4,  "df": 6}, "ability": [("heal",6,2,5), ("aura",6)]},     # уровень 6
+    {"xp_cost": 114, "bonus": {"hp": 31, "at": 6,  "df": 8}, "ability": [("heal",9,3,5), ("aura",5)]},     # уровень 7
 ]
 CLASSES = {
     "warrior": WARRIOR,
@@ -352,47 +352,47 @@ ELIXIR_QUALITY_BY_FLOOR = {
 
 EQUIPMENT = [
     # --- обычные (U), §10.1 ---
-    {"code": "UW01", "price":  2, "name": "Ржавый меч",           "class": None,     "bonus": {"at": 1}},
-    {"code": "UW02", "price":  4, "name": "Короткий меч",         "class": None,     "bonus": {"at": 2}},
-    {"code": "US01", "price":  3, "name": "Кожаный доспех",       "class": None,     "bonus": {"df": 1}},
-    {"code": "US02", "price":  5, "name": "Кольчуга",             "class": None,     "bonus": {"df": 2}},
-    {"code": "US03", "price":  2, "name": "Мантия ученика",       "class": "mage",   "bonus": {"df": 1}},
-    {"code": "UA01", "price":  3, "name": "Кольцо силы",          "class": None,     "bonus": {"hp": 2}},
-    {"code": "UA02", "price":  0, "name": "Амулет удачи",         "class": None,     "bonus": {}},           # пропало: +1 к сокровищам
-    {"code": "UA03", "price":  2, "name": "Святой символ",        "class": "priest", "bonus": {"df": 1}},
+    {"code": "UW01", "price":  2, "name": "Ржавый меч",           "class": None,     "bonus": {"at":  1}},
+    {"code": "UW02", "price":  4, "name": "Короткий меч",         "class": None,     "bonus": {"at":  2}},
+    {"code": "US01", "price":  3, "name": "Кожаный доспех",       "class": None,     "bonus": {"df":  1}},
+    {"code": "US02", "price":  5, "name": "Кольчуга",             "class": None,     "bonus": {"df":  2}},
+    {"code": "US03", "price":  2, "name": "Мантия ученика",       "class": "mage",   "bonus": {"df":  1}},
+    {"code": "UA01", "price":  3, "name": "Кольцо силы",          "class": None,     "bonus": {"hp":  2}},
+    {"code": "UA02", "price":  3, "name": "Амулет удачи",         "class": None,     "bonus": {"trs": 1}},
+    {"code": "UA03", "price":  2, "name": "Святой символ",        "class": "priest", "bonus": {"df":  1}},
 
     # --- редкие (R), §10.2 ---
-    {"code": "RW01", "price":  5, "name": "Боевой топор",         "class": None,     "bonus": {"at": 4, "df": -1}},
-    {"code": "RW02", "price":  4, "name": "Копьё",                "class": None,     "bonus": {"at": 1, "init": 1}},
-    {"code": "RW03", "price":  8, "name": "Меч героя",            "class": "warrior","bonus": {"at": 5}},
-    {"code": "RW04", "price":  5, "name": "Составной лук",        "class": "hunter", "bonus": {"at": 4}},     # пропало: +1 к сокровищам, была цена 7
-    {"code": "RS01", "price":  4, "name": "Щит",                  "class": None,     "bonus": {"df": 1, "hp": 1}},
-    {"code": "RS02", "price":  7, "name": "Тяжёлый доспех",       "class": None,     "bonus": {"df": 3, "init": -1}},
-    {"code": "RS03", "price":  7, "name": "Башенный щит",         "class": "warrior","bonus": {"df": 2, "hp": 2}},
-    {"code": "RS04", "price":  6, "name": "Плащ следопыта",       "class": "hunter", "bonus": {"df": 1, "hp": 1, "init": 1}},
-    {"code": "RS05", "price":  6, "name": "Святая броня",         "class": "priest", "bonus": {"df": 1, "hp": 1}},
+    {"code": "RW01", "price":  5, "name": "Боевой топор",         "class": None,     "bonus": {"at":   4, "df":   -1}},
+    {"code": "RW02", "price":  4, "name": "Копьё",                "class": None,     "bonus": {"at":   1, "init":  1}},
+    {"code": "RW03", "price":  8, "name": "Меч героя",            "class": "warrior","bonus": {"at":   5}},
+    {"code": "RW04", "price":  7, "name": "Составной лук",        "class": "hunter", "bonus": {"at":   4, "trs":   1}},
+    {"code": "RS01", "price":  4, "name": "Щит",                  "class": None,     "bonus": {"df":   1, "hp":    1}},
+    {"code": "RS02", "price":  7, "name": "Тяжёлый доспех",       "class": None,     "bonus": {"df":   3, "init": -1}},
+    {"code": "RS03", "price":  7, "name": "Башенный щит",         "class": "warrior","bonus": {"df":   2, "hp":    2}},
+    {"code": "RS04", "price":  6, "name": "Плащ следопыта",       "class": "hunter", "bonus": {"df":   1, "hp":    1, "init": 1}},
+    {"code": "RS05", "price":  6, "name": "Святая броня",         "class": "priest", "bonus": {"df":   1, "hp":    1}},
     {"code": "RA01", "price":  4, "name": "Сапоги скорости",      "class": None,     "bonus": {"init": 1}},
-    {"code": "RA02", "price":  0, "name": "Сумка алхимика",       "class": None,     "bonus": {}},           # пропало: +1 к событиям
+    {"code": "RA02", "price":  8, "name": "Сумка алхимика",       "class": None,     "bonus": {"inv":  1}},
 
     # --- волшебные (V), §10.3 ---
-    {"code": "VW01", "price":  2, "name": "Длинный лук",              "class": None,     "bonus": {"at": 1}},     # пропало: +1 к сокровищам, была цена 5
-    {"code": "VW02", "price":  6, "name": "Кинжал",                   "class": None,     "bonus": {"at": 1}, "ability": [("ign_df",)]},
-    {"code": "VW03", "price":  8, "name": "Посох пламени",            "class": "mage",   "bonus": {"at": 5}},
-    {"code": "VW04", "price":  8, "name": "Булава света",             "class": "priest", "bonus": {"at": 6, "hp": 4}},
-    {"code": "VS01", "price":  3, "name": "Плащ странника",           "class": None,     "bonus": {"df": 1}},     # пропало: +1 к событиям, была цена 4
-    {"code": "VS02", "price":  5, "name": "Шлем",                     "class": None,     "bonus": {"df": 1}, "ability": [("fatk_imm",)]},
-    {"code": "VS03", "price":  5, "name": "Пояс силы",                "class": "warrior","bonus": {"at": 1, "hp": 1}},
-    {"code": "VS04", "price":  6, "name": "Мантия архимага",          "class": "mage",   "bonus": {"df": 3, "hp": 2}},
-    {"code": "VA01", "price":  3, "name": "Талисман защиты",          "class": None,     "bonus": {"df": 1}},
-    {"code": "VA02", "price":  0, "name": "Медальон удачи",           "class": None,     "bonus": {}},           # пропало: +1 к сокровищам, +1 к событиям
-    {"code": "VA03", "price":  4, "name": "Глаз ястреба",             "class": "hunter", "bonus": {"at": 3}},     # пропало: +1 к сокровищам, была цена 6
+    {"code": "VW01", "price":  5, "name": "Длинный лук",              "class": None,     "bonus": {"at":  1, "trs": 1}},
+    {"code": "VW02", "price":  6, "name": "Кинжал",                   "class": None,     "bonus": {"at":  1}, "ability": [("ign_df",)]},
+    {"code": "VW03", "price":  8, "name": "Посох пламени",            "class": "mage",   "bonus": {"at":  5}},
+    {"code": "VW04", "price":  8, "name": "Булава света",             "class": "priest", "bonus": {"at":  6, "hp":  4}},
+    {"code": "VS01", "price":  4, "name": "Плащ странника",           "class": None,     "bonus": {"df":  1, "evn": 1}},
+    {"code": "VS02", "price":  5, "name": "Шлем",                     "class": None,     "bonus": {"df":  1}, "ability": [("fatk_imm",)]},
+    {"code": "VS03", "price":  5, "name": "Пояс силы",                "class": "warrior","bonus": {"at":  1, "hp":  1}},
+    {"code": "VS04", "price":  6, "name": "Мантия архимага",          "class": "mage",   "bonus": {"df":  3, "hp":  2}},
+    {"code": "VA01", "price":  3, "name": "Талисман защиты",          "class": None,     "bonus": {"df":  1}},
+    {"code": "VA02", "price":  6, "name": "Медальон удачи",           "class": None,     "bonus": {"trs": 1, "evn": 1}},
+    {"code": "VA03", "price":  6, "name": "Глаз ястреба",             "class": "hunter", "bonus": {"at":  3, "trs": 1}},
 
     # --- легендарные (L), §10.4 ---
-    {"code": "LW01", "price":  8, "name": "Клинок зари",              "class": None,     "bonus": {"at": 6, "df": 1}},  # пропало: первая атака в бою игнорирует защиту, была цена 10
+    {"code": "LW01", "price": 10, "name": "Клинок зари",              "class": None,     "bonus": {"at": 6, "df": 1}, "ability": [("ign_df",)]},
     {"code": "LW02", "price": 10, "name": "Молот грома",              "class": None,     "bonus": {"at": 7, "df": -1, "dmg": 2}},
     {"code": "LS01", "price": 10, "name": "Броня предков",            "class": None,     "bonus": {"df": 4, "hp": 3}, "ability": [("fatk_imm",)]},
-    {"code": "LS02", "price":  7, "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}},  # пропало: -1 к получаемому урону от огня, была цена 10
-    {"code": "LA01", "price":  5, "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1}},  # пропало: +2 к одному броску d6 в сокровищнице (раз за визит), была цена 10
+    {"code": "LS02", "price": 11, "name": "Мифриловая кольчуга",      "class": None,     "bonus": {"df": 3, "hp": 2}, "ability": [("sprk_imm",)]},
+    {"code": "LA01", "price": 10, "name": "Сердце горы",              "class": None,     "bonus": {"hp": 4, "df": 1, "trs": 2}},
     {"code": "LA02", "price": 10, "name": "Печать руны",              "class": None,     "bonus": {"at": 2, "df": 2, "gpc": 1}},
     {"code": "LA03", "price":  7, "name": "Кристалл маны",            "class": "mage",   "bonus": {"at": 3}, "ability": [("sprk",0,0,1)]},
     {"code": "LA04", "price":  7, "name": "Символ веры",              "class": "priest", "bonus": {}, "ability": [("heal",0,1,0)]},
@@ -431,11 +431,9 @@ ABILITIES = {
     "fatk_imm": {"name": "Иммунитет к первой атаке",    "params": []},                            # реализовано в 6.7
     "gb_atk":   {"name": "+ к атаке гоблинам",          "params": ["value"]},                     # реализовано в 6.7
     "flee":     {"name": "Побег",                       "params": ["x", "r_uses", "b_uses"]},     # реализовано в 6.9
-    "smm":      {"name": "Призыв",                      "params": ["ref", "r_uses", "b_uses"]},
-    "std":      {"name": "Стойкость духа",         "params": []},
+    "smm":      {"name": "Призыв",                      "params": ["ref", "r_uses", "b_uses"]},   # реализовано в 6.9
     "aura":     {"name": "Святая аура",            "params": ["threshold"]},
     "chut":     {"name": "Чутьё",                  "params": []},
-    "mg_v":     {"name": "Волшебное зрение",       "params": []},
     "hp_x_n":   {"name": "HP × число бойцов",      "params": []},
     "atk_rnd":  {"name": "Атака по случайному",    "params": ["count"]},
     "breath":   {"name": "Пламенное дыхание",      "params": []},
@@ -444,8 +442,9 @@ ABILITIES = {
 # ============================================================
 # СОБЫТИЯ (20 карт)
 # ============================================================
+# События отсортированы по убыванию "Ужаса". Самые ужасные в начале, хорошие в конце.
 # Формат записи:
-#   {"id", "name", "rules": [rule, ...]}
+#   {"name", "rules": [rule, ...]}
 # rule:
 #   {"select": sel, "condition": cond, "effects": {...}}
 # sel:   {"all": True} | {"random": True} | {"max": field} | {"min": field}
@@ -465,59 +464,16 @@ ABILITIES = {
 # left/right/lo/hi/field: число | ид. бойца | массив из 4 (по этажам). 
 
 EVENTS = [
-    # --- позитивные ---
-    # 1. Найденный клад: +золото
-    {"id": 1, "name": "Найденный клад",
+    # ---  1 -----------------------------------------------------
+    {"name": "Налог гильдии",
+     # -золото (бывш.10)
      "rules": [
          {"select": {"all": True}, "condition": True,
-          "effects": {"gold": [3, 6, 12, 24]}},
-     ]},
-
-    # 2. Благословение храма: +HP
-    {"id": 2, "name": "Благословение храма",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"hp": [3, 4, 5, 6]}},
-     ]},
-
-    # 3. Воодушевление: +XP
-    {"id": 3, "name": "Воодушевление",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"xp": [2, 3, 4, 5]}},
-     ]},
-
-    # 4. Торговый караван: +1 карта снаряжения (заглушка 0.4.0)
-    {"id": 4, "name": "Торговый караван",
-     "rules": [
-         {"select": {"random": True}, "condition": True,
-          "effects": {"equipment": [1, 1, 1, 1]}},
-     ]},
-
-    # 5. Проводник: разведка ближайшего свободного выхода (особое)
-    {"id": 5, "name": "Проводник",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"guide": True}},
-     ]},
-
-    # 6. Целебный источник: +HP и +золото
-    {"id": 6, "name": "Целебный источник",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"hp": [2, 3, 4, 5], "gold": [1, 2, 4, 8]}},
-     ]},
-
-    # 7. Удачная сделка: продать 1 карту снаряжения (заглушка)
-    {"id": 7, "name": "Удачная сделка",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"deals": [1, 2, 3, 4]}},
-     ]},
-
-    # --- негативные ---
-    # 8. Засада разбойников: каждый платит золотом, если хватает; иначе -- HP
-    {"id": 8, "name": "Засада разбойников",
+          "effects": {"gold": [-5, -10, -20, -40]}},
+     ]},    
+    # ---  2 -----------------------------------------------------
+    {"name": "Засада разбойников",
+     # каждый платит золотом, если хватает; иначе -- -HP (бывш. 8)
      "rules": [
          {"select": {"all": True},
           "condition": {">=": ("gold", [3, 6, 12, 24])},
@@ -525,80 +481,53 @@ EVENTS = [
          {"select": {"all": True}, "condition": True,
           "effects": {"hp": [-1, -2, -4, -8]}},
      ]},
-
-    # 9. Проклятие: -HP
-    {"id": 9, "name": "Проклятие",
+    # ---  3 -----------------------------------------------------
+    {"name": "Обвал в шахте",
+     # -золото и -HP (бывш. 14)
      "rules": [
          {"select": {"all": True}, "condition": True,
-          "effects": {"hp": [-2, -3, -4, -5]}},
+          "effects": {"gold": [-2, -4, -8, -16], "hp": [-1, -1, -2, -2]}},
      ]},
-
-    # 10. Налог гильдии: -золото
-    {"id": 10, "name": "Налог гильдии",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"gold": [-4, -8, -16, -32]}},
-     ]},
-
-    # 11. Порча снаряжения: сбросить 1 карту снаряжения (заглушка)
-    {"id": 11, "name": "Порча снаряжения",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"equipment": [-1, -1, -1, -1]}},
-     ]},
-
-    # 12. Ловушка: -HP и -золото
-    {"id": 12, "name": "Ловушка",
-     "rules": [
-         {"select": {"all": True}, "condition": True,
-          "effects": {"hp": [-1, -2, -3, -4], "gold": [-1, -2, -4, -8]}},
-     ]},
-
-    # 13. Болезнь: -HP всем в начале каждого из 3 ходов (over_time)
-    {"id": 13, "name": "Болезнь",
+    # ---  4 -----------------------------------------------------
+    {"name": "Болезнь",
+     # -HP всем в начале каждого из 3 последующих ходов (бывш.13)
      "rules": [
          {"select": {"all": True}, "condition": True,
           "effects": {"hp": [-1, -2, -3, -4], "turns": 3}},
      ]},
-
-    # 14. Обвал в шахте: -золото и -HP
-    {"id": 14, "name": "Обвал в шахте",
+    # ---  5 -----------------------------------------------------
+    {"name": "Порча снаряжения",
+     # сбросить 1 карту снаряжения (заглушка) (бывш.11)
      "rules": [
          {"select": {"all": True}, "condition": True,
-          "effects": {"gold": [-3, -6, -12, -24], "hp": [-1, -2, -3, -4]}},
+          "effects": {"equipment": [-1, -1, -1, -1]}},
      ]},
-
-    # --- нейтральные ---
-    # 15. Таинственный незнакомец: d6 1-3 -> +золото, 4-6 -> -золото
-    {"id": 15, "name": "Таинственный незнакомец",
+    # ---  6 -----------------------------------------------------
+    {"name": "Ловушка",
+     # -HP и -золото (бывш.12)
      "rules": [
-         {"select": {"all": True}, "condition": {"d6": (1, 3)},
-          "effects": {"gold": [2, 4, 8, 16]}},
          {"select": {"all": True}, "condition": True,
-          "effects": {"gold": [-2, -4, -8, -16]}},
+          "effects": {"hp": [-1, -2, -3, -4], "gold": [-1, -2, -4, -8]}},
      ]},
-
-    # 16. Развилка судьбы: выбор +XP или +HP -> теперь: d6 1-3 -> +XP, 4-6 -> +HP
-    #     (выбор игроком убран; трактовка через условие d6)
-    {"id": 16, "name": "Развилка судьбы",
+    # ---  7 -----------------------------------------------------
+    {"name": "Проклятие",
+     # -HP (бывш. 9)
      "rules": [
-         {"select": {"all": True}, "condition": {"d6": (1, 3)},
-          "effects": {"xp": [1, 2, 3, 4]}},
          {"select": {"all": True}, "condition": True,
-          "effects": {"hp": [2, 3, 4, 5]}},
+          "effects": {"hp": [-2, -3, -4, -5]}},
      ]},
-
-    # 17. Испытание силы: боец с наибольшей AT бросает d6 >= AT -> -HP, иначе +золото
-    {"id": 17, "name": "Испытание силы",
+    # ---  8 -----------------------------------------------------
+    {"name": "Испытание силы",
+     # боец с наибольшей AT бросает d6 >= AT -> -HP, иначе +золото (бывш.17)
      "rules": [
          {"select": {"max": "at"}, "condition": {"d6": ("at", 6)},
           "effects": {"hp": [-2, -3, -4, -5]}},
          {"select": {"max": "at"}, "condition": True,
           "effects": {"gold": [2, 4, 8, 16]}},
      ]},
-
-    # 18. Старый долг: d6 выбирает бойца; если золото >= порога -> -золото, иначе +золото
-    {"id": 18, "name": "Старый долг",
+    # ---  9 -----------------------------------------------------
+    {"name": "Старый долг",
+     # d6 выбирает бойца; если золото >= порога -> -золото, иначе +золото (бывш.18)
      "rules": [
          {"select": {"random": True},
           "condition": {">=": ("gold", [5, 10, 20, 40])},
@@ -606,18 +535,85 @@ EVENTS = [
          {"select": {"random": True}, "condition": True,
           "effects": {"gold": [2, 4, 8, 16]}},
      ]},
-
-    # 19. Случайная встреча: конкретный монстр по этажу (первый пул этажа)
-    {"id": 19, "name": "Случайная встреча",
+    # --- 10 -----------------------------------------------------
+    {"name": "Таинственный незнакомец",
+     # d6 1-3 -> +золото, 4-6 -> -золото (бывш.15)
+     "rules": [
+         {"select": {"all": True}, "condition": {"d6": (1, 3)},
+          "effects": {"gold": [2, 4, 8, 16]}},
+         {"select": {"all": True}, "condition": True,
+          "effects": {"gold": [-2, -4, -8, -16]}},
+     ]},
+    # --- 11 -----------------------------------------------------
+    {"name": "Случайная встреча",
+    # конкретный монстр по этажу (первый пул этажа) (бывш.19)
      "rules": [
          {"select": {"all": True}, "condition": True,
           "effects": {"monster": [(0, 0), (1, 0), (2, 0), (3, 0)]}},
      ]},
-
-    # 20. Забытая карта: случайный монстр пула этажа
-    {"id": 20, "name": "Забытая карта",
+    # --- 12 -----------------------------------------------------
+    {"name": "Забытая карта",
+     # случайный монстр пула этажа (бывш.20)
      "rules": [
          {"select": {"all": True}, "condition": True,
           "effects": {"monster": [(0, None), (1, None), (2, None), (3, None)]}},
+     ]},
+    # --- 13 -----------------------------------------------------
+    {"name": "Развилка судьбы",
+     # выбор +XP или +HP -> d6 1-3 -> +XP, 4-6 -> +HP (бывш.16)
+     "rules": [
+         {"select": {"all": True}, "condition": {"d6": (1, 3)},
+          "effects": {"xp": [1, 2, 3, 4]}},
+         {"select": {"all": True}, "condition": True,
+          "effects": {"hp": [2, 3, 4, 5]}},
+     ]},
+    # --- 14 -----------------------------------------------------
+    {"name": "Целебный источник",
+     # +HP и +золото (бывш. 6)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"hp": [2, 3, 4, 5], "gold": [1, 2, 4, 8]}},
+     ]},
+    # --- 15 -----------------------------------------------------
+    {"name": "Благословение храма",
+     # +HP (бывш. 2)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"hp": [3, 4, 5, 6]}},
+     ]},
+    # --- 16 -----------------------------------------------------
+    {"name": "Воодушевление",
+     # +XP (бывш. 3)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"xp": [2, 3, 4, 5]}},
+     ]},
+    # --- 17 -----------------------------------------------------
+    {"name": "Найденный клад",
+     # Найденный клад: +золото (бывш. 1)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"gold": [3, 6, 12, 24]}},
+     ]},
+    # --- 18 -----------------------------------------------------
+    {"name": "Удачная сделка",
+     # продать 1 карту снаряжения (заглушка) (бывш. 7)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"deals": [1, 2, 3, 4]}},
+     ]},
+    # --- 19 -----------------------------------------------------
+    {"name": "Торговый караван",
+     # +1 карта снаряжения (заглушка 0.4.0) (бывш. 4)
+     "rules": [
+         {"select": {"random": True}, "condition": True,
+          "effects": {"equipment": [1, 1, 1, 1]}},
+     ]},
+    # --- 20 -----------------------------------------------------
+    {"name": "Проводник",
+     # разведка ближайшего свободного выхода (особое) (бывш. 5)
+     "rules": [
+         {"select": {"all": True}, "condition": True,
+          "effects": {"guide": True}},
      ]},
 ]

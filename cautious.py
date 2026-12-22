@@ -214,7 +214,7 @@ def bot_trade(party: list, floor_state: dict) -> list:
             deals.append((idx, code))
             estimated_gold += get_equipment(code)["price"]
         # 2. свободные слоты после sell
-        free_slots = 6 - (len(b["inventory"]) - len(sold))
+        free_slots = 6 + b.get("inv", 0) - (len(b["inventory"]) - len(sold))
         # 3. buy "на сейчас"
         bought_now_heal = False
         dhp = b["max_hp"] - b["hp"]
@@ -327,14 +327,14 @@ def bot_distribute(party: list) -> tuple:
         if not taken_this_round:
             break
 
-    # 4. Остаток -- по свободным местам (лимит 6), по кругу
+    # 4. Остаток -- по свободным местам (лимит 6 + inv), по кругу
     if pool:
         while pool:
             moved = False
             for b in alive:
                 if not pool:
                     break
-                if len(b["inventory"]) < 6:
+                if len(b["inventory"]) < 6 + b.get("inv", 0):
                     b["inventory"].append(pool.pop(0))
                     moved = True
             if not moved:

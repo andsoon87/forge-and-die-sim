@@ -39,8 +39,8 @@ def is_elixir(code: str) -> bool:
 # Пересчёт характеристик
 # ============================================================
 def recalc_stats(boiets: dict) -> None:
-    """Пересчитывает at/df/max_hp/init/dmg/x_att/gpc бойца с
-       учётом снаряжения.
+    """Пересчитывает at/df/max_hp/init/dmg/x_att/gpc/trs/evn/inv
+       бойца с учётом снаряжения.
 
        База -- data.CLASSES[class][level-1]["bonus"].
        Бонусы: equipped_weapon + equipped_armor + все аксессуары
@@ -58,6 +58,9 @@ def recalc_stats(boiets: dict) -> None:
     dmg = base_bonus.get("dmg", 0)     # бонус урона
     x_att = base_bonus.get("x_att", 1) # число атак за раунд
     gpc = base_bonus.get("gpc", 0)     # бонус золота за бой
+    trs = base_bonus.get("trs", 0)     # бонус к сокровищам
+    evn = base_bonus.get("evn", 0)     # бонус к событиям
+    inv = base_bonus.get("inv", 0)     # бонус к размеру инвентаря
 
     codes = []
     if boiets.get("equipped_weapon"):
@@ -78,6 +81,9 @@ def recalc_stats(boiets: dict) -> None:
         dmg += bonus.get("dmg", 0)
         x_att += bonus.get("x_att", 0)
         gpc += bonus.get("gpc", 0)
+        trs += bonus.get("trs", 0)
+        evn += bonus.get("evn", 0)
+        inv += bonus.get("inv", 0)
 
     boiets["at"] = at
     boiets["df"] = df
@@ -101,6 +107,18 @@ def recalc_stats(boiets: dict) -> None:
         boiets["gpc"] = gpc
     elif "gpc" in boiets:
         del boiets["gpc"]
+    if trs != 0:
+        boiets["trs"] = trs
+    elif "trs" in boiets:
+        del boiets["trs"]
+    if evn != 0:
+        boiets["evn"] = evn
+    elif "evn" in boiets:
+        del boiets["evn"]
+    if inv != 0:
+        boiets["inv"] = inv
+    elif "inv" in boiets:
+        del boiets["inv"]
 
     if boiets["hp"] > max_hp:
         boiets["hp"] = max_hp
@@ -205,7 +223,7 @@ def collect_trash(trash: list, equipment_decks: dict) -> None:
     trash.clear()
 
 def trim_inventories(party: list) -> tuple:
-    """Обрезает inventory до 6 у всех в party (живых и трупов).
+    """Обрезает inventory до 6 + inv у всех в party (живых и трупов).
 
     Перед обрезкой проверяет, что ни один не-эликсир не встречается
     в inventory дважды (сумма inventory по всем бойцам party).
@@ -230,9 +248,10 @@ def trim_inventories(party: list) -> tuple:
             seen[code] = b["class"]    
     # обрезка инвентарей
     for b in party:
-        if len(b["inventory"]) > 6:
-            dropped = b["inventory"][6:]
-            b["inventory"] = b["inventory"][:6]
+        limit = 6 + b.get("inv", 0)
+        if len(b["inventory"]) > limit:
+            dropped = b["inventory"][limit:]
+            b["inventory"] = b["inventory"][:limit]
             events.append({"event": "trim", "class": b["class"],
                            "dropped": list(dropped)})
             trash.extend(dropped)
@@ -248,7 +267,7 @@ def _roll_quality(floor_index: int, d6: int) -> str:
     """
     return data.EQUIPMENT_QUALITY_TABLE[d6 - 1][floor_index]
 
-def resolve_treasure(tile: dict, floor_state: dict, equipment_decks: dict) -> None:
+def resolve_treasure(tile: dict, floor_state: dict, equipment_decks: dict, party: list) -> None:
     """Бросает d6 (§6.1) и фиксирует результат в tile["treasure"].
 
     kind: "gold" | "equipment" | "mimic".
@@ -257,7 +276,8 @@ def resolve_treasure(tile: dict, floor_state: dict, equipment_decks: dict) -> No
     Эликсиры в колоды не попадают, поэтому сокровищница их не выдаёт.
     """
     fi = floor_state["floor_index"]
-    d6 = random.randint(1, 6)
+    trs_sum = sum(b.get("trs", 0) for b in party)
+    d6 = max(1, min(6, random.randint(1, 6) + trs_sum))
     if d6 == 1:
         tile["treasure"] = {"kind": "mimic"}
         return

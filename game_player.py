@@ -581,7 +581,7 @@ class GamePlayerApp:
         if event:
             lines.append("")
             lines.append("Событие:")
-            lines.append(f"  ({event.get('id')}) {event.get('name')}")
+            lines.append(f"  {event.get('name')}")
             log = event.get("log", [])
             if log:
                 lines.append("  эффекты:")

@@ -79,6 +79,10 @@ class MSolver:
         fl = m.get("abilities", {}).get("flee")
         if fl is not None and fl.can_use():
             return {"kind": "flee", "target": []}
+        # breath: пламенное дыхание (по всем бойцам), если есть возможность
+        br = m.get("abilities", {}).get("breath")
+        if br is not None and br.can_use():
+            return {"kind": "breath", "target": []}
         # attack: обычная атака по случайной живой цели
         alive = [j for j, b in enumerate(party) if b["hp"] > 0]
         if not alive:

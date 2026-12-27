@@ -383,7 +383,7 @@ class GamePlayerApp:
                 n = len(combat.get("rounds", []))
                 combat_short = f"{r}, {n} р."
             elif step.get("event"):
-                combat_short = f"событие {step['event'].get('id')}"
+                combat_short = f"событие {step['event'].get('name')}"
             self.steps_tree.insert("", "end", iid=str(idx), values=(
                 step.get("step", idx),
                 step.get("floor", 0) + 1,

@@ -16,35 +16,42 @@ class AbilityState:
       x       -- множитель (abs/dice/amount)
       r_uses  -- использований за раунд (лимит)
       b_uses  -- использований за бой (лимит)
+      cd      -- кулдаун умения
+      cd_left -- остаток отката умения
       r_left  -- осталось за раунд (сброс в начале раунда)
       b_left  -- осталось за бой
       stock   -- накопленное (abs_left для stk; для sprk/heal не используется)
     """
 
-    def __init__(self, ability_id: str, x, r_uses, b_uses):
+    def __init__(self, ability_id: str, x, r_uses, cd, b_uses):
         self.id = ability_id
         self.x = x
         self.r_uses = r_uses
         self.b_uses = b_uses
+        self.cd = cd
+        self.cd_left = 0
         self.r_left = r_uses
         self.b_left = b_uses
         self.stock = 0
 
     def can_use(self) -> bool:
-        return self.r_left > 0 and self.b_left > 0
+        return self.r_left > 0 and self.b_left > 0 and self.cd_left == 0
 
     def use(self) -> None:
-        """Применение: r_left -= 1 всегда; b_left -= 1 -- только при первом
-           применении за раунд. Для stk -- накапливает stock.
+        """Применение: r_left -= 1 всегда; b_left -= 1 -- только при первом применении за раунд.
+           Для stk -- накапливает stock.
         """
         if self.r_left == self.r_uses:
             self.b_left -= 1
         self.r_left -= 1
+        self.cd_left = max(0, self.cd)
         if self.id == "stk":
             self.stock += self.x
 
     def reset_round(self) -> None:
         self.r_left = self.r_uses
+        if self.cd_left > 0:
+            self.cd_left -= 1
 # ============================================================================================================
 # Утилиты
 # ============================================================================================================
@@ -257,7 +264,7 @@ def _execute_action(action: dict, actor: tuple,
             else:
                 absorbed = False
                 rolls = [roll_d6() for _ in range(st.x)]
-                dmg = sum(rolls) + actor_obj["at"]
+                dmg = sum(rolls)
             target["hp"] = max(0, target["hp"] - dmg)
             target_side = "m" if kind == "b" else "b"
             results.append({
@@ -336,6 +343,38 @@ def _execute_action(action: dict, actor: tuple,
         actor_obj["fled"] = True
         st.use()
         return [{"type": "flee", "actor": kind, "actor_index": idx}]
+    # применить умение Пламенное дыхание (breath) -- по всем живым бойцам
+    elif action_kind == "breath":
+        actor_obj = party[idx] if kind == "b" else monsters[idx]
+        st = actor_obj.get("abilities", {}).get("breath")
+        if st is None:
+            raise ValueError("combat_action: breath, но у актора нет breath")
+        if not st.can_use():
+            raise ValueError("combat_action: breath исчерпан (r/b/cd left)")
+        results = []
+        for target_j, target in enumerate(party):
+            if target["hp"] <= 0 or target.get("fled"):
+                continue
+            roll = roll_d6()
+            dmg = max(0, round(roll * st.x) - target["df"] // 2)
+            # stk (поглощение)
+            absorbed = False
+            stk = target.get("abilities", {}).get("stk")
+            if stk is not None and stk.stock > 0:
+                stk.stock -= 1
+                absorbed = True
+                dmg = 0
+            elif target.get("passive_ab", {}).pop("fatk_imm", None) is not None:
+                absorbed = True
+                dmg = 0
+            target["hp"] = max(0, target["hp"] - dmg)
+            results.append({
+                "type": "breath", "actor": kind, "actor_index": idx,
+                "target": "b", "target_index": target_j,
+                "roll": roll, "damage": dmg, "absorbed": absorbed,
+            })
+        st.use()
+        return results
     # пропустить раунд
     elif action_kind == "skip":
         return []
@@ -367,15 +406,21 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
         for ab in actor.get("ability", []):
             ab_id = ab[0]
             base = ab_id.split("+")[0]
-            if base in ("stk", "sprk", "heal", "smm", "flee"):
-                _, x, r_uses, b_uses = ab
-                abilities[ab_id] = AbilityState(ab_id, x, r_uses, b_uses)
+            if base in ("stk", "sprk", "heal", "smm", "flee", "breath"):
+                _, x, r_uses, cd, b_uses = ab
+                abilities[ab_id] = AbilityState(ab_id, x, r_uses, cd, b_uses)
             elif ab_id in ("ign_df", "sprk_imm", "fatk_imm", "gb_atk", "hp_x_n"):
                 passive_ab[ab_id] = ab[1:]
         if abilities:
             actor["abilities"] = abilities
         if passive_ab:
             actor["passive_ab"] = passive_ab
+    # hp_x_n: HP × число бойцов (один раз за бой, до раундов)
+    for actor in party + monsters:
+        if actor.get("passive_ab", {}).pop("hp_x_n", None) is not None:
+            n = len(party)
+            actor["hp"] *= n
+            actor["max_hp"] *= n
     combat_log = {
         "party": [
             {**{k: b[k] for k in ("init", "dmg", "x_att", "gpc") if b.get(k)},
@@ -440,7 +485,6 @@ def run_combat(party: list, monsters: list, solver, msolver) -> tuple:
                 "fled_start_round": fled_start_round,
             })
             break
-
         # броски инициативы -- определение очерёдности хода
         participants = []
         init_b = [None] * len(party)

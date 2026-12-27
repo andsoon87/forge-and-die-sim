@@ -29,24 +29,23 @@ from datetime import datetime
 import config
 import data
 from equipment import (
-    get_equipment, get_slot, recalc_stats,
-    grant_item, collect_trash, trim_inventories,
-    resolve_trade, resolve_treasure,
+    get_equipment, get_slot, recalc_stats, grant_item, collect_trash, trim_inventories, resolve_trade,
+    resolve_treasure,
 )
 from solvers import make_solver, PROFILE_NAMES
 from msolver import make_msolver
 from combat import run_combat, build_from_source
 
-# ============================================================
+# ============================================================================================================
 # Утилиты
-# ============================================================
+# ============================================================================================================
 def roll_d6() -> int:
     """Бросок d6."""
     return random.randint(1, 6)
 def roll_d20() -> int:
     """Бросок d20 (события)."""
     return random.randint(1, 20)
-
+# --- Снимок бойца для лога ----------------------------------------------------------------------------------
 def snapshot_boiets(boiets: dict) -> dict:
     """Снимок бойца для лога (то, что покажет player.py)."""
     snap = {
@@ -66,10 +65,10 @@ def snapshot_boiets(boiets: dict) -> dict:
         if boiets.get(key):
             snap[key] = boiets[key]
     return snap
-
-# ============================================================
+# ============================================================================================================
 # Инициализация
-# ============================================================
+# ============================================================================================================
+# --- Боец ---------------------------------------------------------------------------------------------------
 def create_boiets(class_name: str, level: int = 1) -> dict:
     """Создаёт голого бойца указанного уровня (по умолчанию 1-го).
 
@@ -94,45 +93,64 @@ def create_boiets(class_name: str, level: int = 1) -> dict:
     }
     recalc_stats(boiets)
     return boiets
-
+# --- Команда ------------------------------------------------------------------------------------------------
 def create_party(class_name: str, equipment_decks: dict) -> list:
     """Создаёт команду из одного бойца.
 
     Стартовый предмет класса выдаётся через grant_item (из колоды).
-    Если карточки в колоде нет -- боец без предмета (на старте колоды полные,
-    так что это не должно случиться).
+    Если карточки в колоде нет -- боец без предмета (на старте колоды полные, так что это не должно случиться).
     """
     b = create_boiets(class_name)
     start_code = data.STARTING_EQUIPMENT.get(class_name)
     if start_code:
         grant_item(b, start_code, equipment_decks)
     return [b]
-
-
+# --- Этаж ---------------------------------------------------------------------------------------------------
 def create_floor_state(floor_index: int) -> dict:
     """Создаёт состояние этажа: линия тайлов, колода, позиция."""
-    start_tile = data.TILES[0].copy()
-    start_tile["id"] = 0
-    start_tile["visited"] = True  # старт уже посещён
+    final = (floor_index > 3)
+    tiles       = []  # вытянутые тайлы
+    tiles_deck  = []  # колода тайлов для этажа
+    events_deck = []  # колода событий для этажа
+    start_tile = None # специальнй тайл старт
+    entry_tile = None # специальнй тайл вход к дракону
+    lair_tile  = None # специальнй тайл логово дракона
     
-    # Колода тайлов этажа: перемешиваем 60 карт без повторов в пределах этажа
-    tiles_deck = []
+    # Колода тайлов этажа: перемешиваем 60 карт без повторов в пределах этажа, без special
     for i, t in enumerate(data.TILES):
-        if i == 0:
-            continue  # старт уже добавлен на поле
-        tile_copy = t.copy()
-        tile_copy["id"] = i
-        tile_copy["visited"] = False
-        tiles_deck.append(tile_copy)
-    random.shuffle(tiles_deck)
-
-    # Колода событий этажа: упорядочена от худших к лучшим (порядок data.EVENTS),
-    # без повторов в пределах этажа. Бросок d20 (+ evn) выбирает из неё.
-    events_deck = [dict(card) for card in data.EVENTS]
+        if t["type"] == data.TileType.START:
+            start_tile = t.copy()
+            start_tile["id"] = i
+            start_tile["visited"] = True
+            continue
+        if t["type"] == data.TileType.ENTRY:
+            entry_tile = t.copy()
+            entry_tile["id"] = i
+            entry_tile["visited"] = False
+            continue
+        if t["type"] == data.TileType.LAIR:
+            lair_tile = t.copy()
+            lair_tile["id"] = i
+            lair_tile["visited"] = False
+            continue
+        if not final and not t.get("special"):
+            tile_copy = t.copy()
+            tile_copy["id"] = i
+            tile_copy["visited"] = False
+            tiles_deck.append(tile_copy)
+    
+    if final:        
+        tiles = [start_tile] + [entry_tile] + [lair_tile]
+    else:
+        tiles = [start_tile]
+        random.shuffle(tiles_deck)
+        # Колода событий этажа: упорядочена от худших к лучшим (порядок data.EVENTS), без повторов в пределах
+        # этажа. Бросок d20 (+ evn) выбирает из неё.
+        events_deck = [dict(card) for card in data.EVENTS]
     
     return {
         "floor_index": floor_index,
-        "tiles": [start_tile],
+        "tiles": tiles,
         "position": 0,
         "floor_steps": 0,
         "forge_found": False,
@@ -140,10 +158,9 @@ def create_floor_state(floor_index: int) -> dict:
         "events_deck": events_deck,
         "active_effects": [],
     }
-
-# ============================================================
+# ============================================================================================================
 # События: вычисление condition, select, effects
-# ============================================================
+# ============================================================================================================
 def _resolve(value, boiets: dict, floor_index: int):
     """Резолвит операнд условия/эффекта.
 
@@ -352,9 +369,9 @@ def _do_guide(floor_state: dict) -> list:
         return [{"event": "guide", "tile_id": new_tile["id"]}]
     return [{"event": "guide_noop"}]
 
-# ============================================================
+# ============================================================================================================
 # Свободная фаза
-# ============================================================
+# ============================================================================================================
 # Проверка на умерших в пати
 def cleanup_dead(party: list, floor_state: dict) -> tuple:
     """Убирает из party бойцов с hp<=0. Возвращает (events, wiped, trash).
@@ -529,9 +546,9 @@ def free_phase(party: list, floor_state: dict, solver,
     collect_trash(trash, equipment_decks)
     return events, False
 
-# ============================================================
+# ============================================================================================================
 # Колода монстров и вытягивание монстров и противников из лагерей
-# ============================================================
+# ============================================================================================================
 def draw_monsters(floor_index: int, n_fighters: int, formula: dict) -> list:
     """Тянет монстров по формуле тайла.
     Монстры не кончаются: каждый бой -- свежий пул этажа.
@@ -669,10 +686,10 @@ def make_fighter_copy(b: dict, floor_state: dict) -> dict:
             remaining.append(eff)
     floor_state["active_effects"] = remaining
     return copy
-# ============================================================
+# ============================================================================================================
 # Разрешение тайла (варианты действий)
-# ============================================================
-# Генерация лагеря: броски и варианты
+# ============================================================================================================
+# --- Генерация лагеря: броски и варианты --------------------------------------------------------------------
 def _roll_camp(tile: dict, floor_state: dict, party: list) -> dict:
     """Первый визит в лагерь: 3 броска (а,б,в) по §5 RULES.md.
 
@@ -713,8 +730,7 @@ def _roll_camp(tile: dict, floor_state: dict, party: list) -> dict:
         "attitude": attitude,
         "rolls": {"present": roll_present, "level": roll_level, "attitude": roll_attitude},
     }
-
-# Действия в лагере
+# --- Действия в лагере --------------------------------------------------------------------------------------
 def _camp_available(camp: dict, party: list) -> list:
     """Варианты действий в лагере по состоянию обитателя и составу party."""
     if not camp["present"]:
@@ -728,7 +744,7 @@ def _camp_available(camp: dict, party: list) -> list:
         return [data.Action.FIGHT, data.Action.FLEE]
     # страховка
     return [data.Action.SKIP]
-
+# --- Снимок лагеря ------------------------------------------------------------------------------------------
 def _camp_snapshot(tile: dict) -> dict:
     """Снимок лагеря для шага лога.
 
@@ -746,23 +762,23 @@ def _camp_snapshot(tile: dict) -> dict:
         "attitude": camp["attitude"],
         "rolls": camp.get("rolls"),
     }
-
-def _ensure_monsters(tile: dict, floor_state: dict, party: list, kind: str) -> None:
-    """Собирает боевые экземпляры в tile["monsters"] один раз.
-
-    kind: "monster" | "camp".
-    """
+# --- Сохранение монстров ------------------------------------------------------------------------------------
+def _ensure_monsters(tile: dict, floor_state: dict, party: list) -> None:
+    """Собирает боевые экземпляры в tile["monsters"] один раз (по типу тайла)."""
     if tile.get("monsters"):
         return
-    if kind == "camp":
+    t = tile["type"]
+    if t == data.TileType.CAMP:
         camp = tile["camp"]
         tile["monsters"] = build_camp_monsters(camp["class"], camp["level"])
-    else:
+    elif t == data.TileType.ENTRY:
+        tile["monsters"] = [build_from_source(("sp", 0))]
+    elif t == data.TileType.LAIR:
+        tile["monsters"] = [build_from_source(("sp", 1))]
+    else:  # MONSTER
         tile["monsters"] = draw_monsters(
-            floor_state["floor_index"], len(party), tile["monster_formula"]
-        )
-
-# Разрешение тайла
+            floor_state["floor_index"], len(party), tile["monster_formula"])
+# --- Разрешение тайла ---------------------------------------------------------------------------------------
 def resolve_tile(position: int, floor_state: dict, party: list,
                  equipment_decks: dict) -> list:
     """Разрешает клетку position: при необходимости вытягивает тайл,
@@ -779,7 +795,7 @@ def resolve_tile(position: int, floor_state: dict, party: list,
       - visited == True, revival, d6 == 1             → [FIGHT, FLEE]
       - visited == True, (не revival или d6 != 1)     → [SKIP]
     """
-    tiles = floor_state["tiles"]
+    tiles = floor_state["tiles"]  
     
     # 1. Шаг за правый край: вытянуть новый тайл из колоды и положить в линию.
     if position == len(tiles):
@@ -798,11 +814,11 @@ def resolve_tile(position: int, floor_state: dict, party: list,
     # 3.2. монстр
     if tile["type"] == data.TileType.MONSTER:
         if not tile["visited"]:
-            _ensure_monsters(tile, floor_state, party, "monster")
+            _ensure_monsters(tile, floor_state, party)
             return [data.Action.FIGHT, data.Action.FLEE]
         formula = tile["monster_formula"]
         if formula.get("revival") and roll_d6() == 1:
-            _ensure_monsters(tile, floor_state, party, "monster")
+            _ensure_monsters(tile, floor_state, party)
             return [data.Action.FIGHT, data.Action.FLEE]
         return [data.Action.SKIP]
     # 3.3. лагерь
@@ -817,7 +833,7 @@ def resolve_tile(position: int, floor_state: dict, party: list,
                 tile["visited"] = True
         avail = _camp_available(camp, party)
         if data.Action.FIGHT in avail:
-            _ensure_monsters(tile, floor_state, party, "camp")
+            _ensure_monsters(tile, floor_state, party)
         return avail
     # 3.4. событие: тянем карту, проигрываем правила (d6 -- здесь),
     #      фиксируем результат в tile["event_result"], собираем монстров.
@@ -858,12 +874,29 @@ def resolve_tile(position: int, floor_state: dict, party: list,
     if tile["type"] == data.TileType.TRADER:
         tile["visited"] = True
         return [data.Action.TRADE]
+    # 3.7. вход к Дракону (5-й этаж): Minotaur Guard или проход (если условие выполнено)
+    if tile["type"] == data.TileType.ENTRY:
+        if tile["visited"]:
+            return [data.Action.SKIP]
+        all_lvl = all(b["level"] >= data.DRAGON_LEVEL for b in party)
+        total_gold = sum(b["gold"] for b in party)
+        if all_lvl and total_gold >= data.DRAGON_GOLD:
+            tile["visited"] = True
+            return [data.Action.SKIP]
+        # Minotaur Guard
+        _ensure_monsters(tile, floor_state, party)
+        return [data.Action.FIGHT, data.Action.FLEE]
+    # 3.8. логово Дракона (5-й этаж)
+    if tile["type"] == data.TileType.LAIR:
+        if tile["visited"]:
+            return [data.Action.SKIP]
+        _ensure_monsters(tile, floor_state, party)
+        return [data.Action.FIGHT, data.Action.FLEE]
     # старт -- только пропуск
     return [data.Action.SKIP]
-
-# ============================================================
+# ============================================================================================================
 # Завершение партии
-# ============================================================
+# ============================================================================================================
 def finalize_game(log: dict, game_world: list, floor_state: dict,
                   floor_index: int, result: str) -> dict:
     """Завершает партию: сохраняет текущий этаж в game_world,
@@ -873,10 +906,9 @@ def finalize_game(log: dict, game_world: list, floor_state: dict,
     log["final_floor"] = floor_index
     log["result"] = result
     return log
-
-# ============================================================
+# ============================================================================================================
 # Главный цикл партии
-# ============================================================
+# ============================================================================================================
 def play_one_game(class_name: str, solver, seed: int) -> dict:
     """Одна партия. Возвращает журнал."""
     random.seed(seed)
@@ -907,41 +939,33 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
     game_world = []
 
     step_num = 0
-    while floor_index < 4:
+    while True:
         # 1. свободная фаза (чистка трупов + level-up)
         free_events, wiped = free_phase(party, floor_state, solver, equipment_decks)
-        if wiped:
-            # вся команда погибла -- партия окончена
+        if wiped: # вся команда погибла -- партия окончена
             return finalize_game(log, game_world, floor_state, floor_index, "dead")
-
         # 2. решение о направлении перемещения
-        move = solver.move(floor_state, party)
-        
+        move = solver.move(floor_state, party)        
         # 3. разрешение клетки (при необходимости тянет тайл)
         target_position = floor_state["position"] + move
-        available = resolve_tile(target_position, floor_state, party, equipment_decks)
-        
+        available = resolve_tile(target_position, floor_state, party, equipment_decks)        
         # 4. смена позиции + инкремент шагов
         floor_state["position"] = target_position
         floor_state["floor_steps"] += 1
         tile = floor_state["tiles"][floor_state["position"]]
-        action_position = floor_state["position"]  # позиция тайла действия
-        
+        action_position = floor_state["position"]  # позиция тайла действия        
         # 5. противники уже собраны в resolve_tile (tile["monsters"])
-
         # 6. выбор действия ботом
         if len(available) == 1:
             action = available[0]
         else:
             action = solver.decide(available, party, floor_state, tile.get("monsters"))
-
         # 7. обработка действия
         combat_log = None
         flee_roll = None
         fight = False
         event_snapshot = None
-        trade_snapshot = None
-        
+        trade_snapshot = None        
         # 7.1. найм
         if action == data.Action.HIRE:
             # нанять обитателя лагеря (если класс ещё не в команде -- resolve_tile
@@ -994,15 +1018,14 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
                         leader["gold"] += tr["gold"]
             tile["treasure"]["log"] = [
                 {"event": "treasure", "kind": tr["kind"]}
-            ]
-        
+            ]        
         # 7.6. торговец
         elif action == data.Action.TRADE:
             deals = solver.trade(party, floor_state)
             trade_log = resolve_trade(party, deals)
-            trade_snapshot = {"deals": len(deals), "log": trade_log}
-        
+            trade_snapshot = {"deals": len(deals), "log": trade_log}        
         # 8. единая точка вызова run_combat
+        dragon_win = False
         if fight:
             fighters = [make_fighter_copy(b, floor_state) for b in party]
             combat_log, changes = run_combat(fighters, tile["monsters"], solver, msolver)
@@ -1014,9 +1037,10 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
             if combat_log["result"] == "win":
                 tile["visited"] = True
                 tile["monsters"] = []
+                if tile["type"] == data.TileType.LAIR:
+                    dragon_win = True
             if combat_log["result"] == "stuck":
-                return finalize_game(log, game_world, floor_state, floor_index, "stuck")
-            
+                return finalize_game(log, game_world, floor_state, floor_index, "stuck")            
         # 9. запись шага в лог
         camp_snapshot = None
         if tile["type"] == data.TileType.CAMP and tile.get("camp") is not None:
@@ -1038,26 +1062,20 @@ def play_one_game(class_name: str, solver, seed: int) -> dict:
             "party": [snapshot_boiets(b) for b in party],
         })
         step_num += 1
-
         # 10. обработка перехода на следующий этаж
         if action == data.Action.FORGE:
             floor_index += 1
-            if floor_index >= 4:
-                return finalize_game(log, game_world, floor_state, floor_index, "win")
-            else:
-                game_world.append([t["id"] for t in floor_state["tiles"]])
-                floor_state = create_floor_state(floor_index)
-
-        # 11. защита от бесконечного цикла
+            game_world.append([t["id"] for t in floor_state["tiles"]])
+            floor_state = create_floor_state(floor_index)
+        # 11. завершение игры победой над драконом
+        if dragon_win:
+            return finalize_game(log, game_world, floor_state, floor_index, "win")
+        # 12. защита от бесконечного цикла
         if floor_state["floor_steps"] > config.MAX_FLOOR_STEPS:
             return finalize_game(log, game_world, floor_state, floor_index, "stuck")
-    
-    # защита от не штатного выхода из цикла
-    return finalize_game(log, game_world, floor_state, floor_index, "stuck")
-
-# ============================================================
+# ============================================================================================================
 # Прогон N партий
-# ============================================================
+# ============================================================================================================
 def make_run_id() -> str:
     """Генерирует run_id вида YYYY-MM-DD-NNN."""
     today = datetime.now().strftime("%Y-%m-%d")
@@ -1133,11 +1151,9 @@ def run_simulation(n_games: int, class_name: str, profile: str,
     print(f"Победа: {stats.get('win', 0)} / {n_games}")
     print(f"Погибли: {stats.get('dead', 0)}")
     print(f"Застряли: {stats.get('stuck', 0)}")
-
-
-# ============================================================
+# ============================================================================================================
 # CLI
-# ============================================================
+# ============================================================================================================
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Forge & Die Simulator")
     parser.add_argument("--games", type=int, default=config.DEFAULT_GAMES,
